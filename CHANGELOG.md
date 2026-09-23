@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Added
+
+- **`wiki_search`**: `status`, `tags`, `tags_mode`, `min_confidence` filter parameters.
+- **`wiki_list`**: `tags`, `tags_mode`, `min_confidence` filter parameters; `sort` (`slug` | `confidence` | `status`) and `order` (`asc` | `desc`) sort parameters.
+
 ## [1.0.2] - 2026-11-30
 
 ### Security
@@ -20,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **MCP 2026-07-28 clients unable to connect** — `ttlMs` and `cacheScope` were absent from `tools/list`, `resources/list`, and `resources/read` responses; strict 2026-07-28 hosts rejected the response and tore the connection down before any tool could be called. Raised the rmcp floor from 3.1 to 3.5.1, which added server-side defaulting of missing cache hints for 2026-07-28 peers ([#187](https://github.com/geronimo-iia/llm-wiki/pull/187)).
-
 ## [1.0.1] — 2026-09-23
 
 ### Security
