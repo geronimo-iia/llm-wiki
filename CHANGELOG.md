@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`src/search`**: monolithic `search.rs` split into a module (`types`, `options`, `facets`, `search`, `list`, `search_all`, `render`). Public API unchanged.
 - **`src/config`**: monolithic `config.rs` split into a module (`kinds`, `sections`, `composite`, `resolve`, `io`, `set_get`). Public API unchanged.
+- **`src/graph`**: monolithic `graph.rs` split into a module (`core`, `filter`, `metrics`, `community`, `build`, `render`, `cache`, `wire`). Public API unchanged.
 
 ## [1.0.2] - 2026-11-30
 
