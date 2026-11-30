@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use anyhow::Result;
-use chrono::Utc;
+use jiff::Timestamp;
 use petgraph::Direction;
 use petgraph::graph::{DiGraph, EdgeIndex, NodeIndex};
 use petgraph::visit::{
@@ -1374,7 +1374,7 @@ pub fn render_dot(graph: &WikiGraph) -> String {
 
 /// Wrap rendered graph content in a YAML frontmatter + code-fence Markdown document.
 pub fn wrap_graph_md(rendered: &str, format: &str, filter: &GraphFilter) -> String {
-    let now = Utc::now().to_rfc3339();
+    let now = Timestamp::now().to_string();
     let root = filter.root.as_deref().unwrap_or("");
     let depth = filter.depth.unwrap_or(0);
     let types = if filter.types.is_empty() {

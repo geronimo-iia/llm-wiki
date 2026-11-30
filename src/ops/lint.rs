@@ -504,13 +504,17 @@ fn rule_stale(
     stale_days: u32,
     threshold: f32,
 ) -> Vec<LintFinding> {
-    let today = chrono::Utc::now().date_naive();
-    let threshold_date = today - chrono::Duration::days(stale_days as i64);
+    let today = jiff::Timestamp::now()
+        .to_zoned_datetime(jiff::tz::TimeZone::system())
+        .date();
+    let threshold_date = today
+        .checked_sub(jiff::Span::new().days(stale_days as i64))
+        .unwrap_or(today);
     records
         .iter()
         .filter(|r| r.status == "active" || r.status.is_empty())
         .filter_map(|r| {
-            let is_old = chrono::NaiveDate::parse_from_str(&r.last_updated, "%Y-%m-%d")
+            let is_old = jiff::civil::Date::strptime("%Y-%m-%d", &r.last_updated)
                 .map(|d| d < threshold_date)
                 .unwrap_or(true);
             if !is_old {

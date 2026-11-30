@@ -433,7 +433,10 @@ fn format_template_field(name: &str, prop: &serde_json::Value, type_name: &str) 
             } else if name == "last_updated" {
                 format!(
                     "last_updated: \"{}\"",
-                    chrono::Utc::now().format("%Y-%m-%d")
+                    jiff::Timestamp::now()
+                        .to_zoned_datetime(jiff::tz::TimeZone::system())
+                        .date()
+                        .strftime("%Y-%m-%d")
                 )
             } else {
                 format!("{name}: \"\"")
