@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.2.0] - Unreleased
+
+### Removed
+
+- **Breaking**: ACP (Agent Client Protocol) support removed entirely
+  - `--acp` CLI flag
+  - ACP workflow syntax (`llm-wiki:research`, `llm-wiki:lint`, `llm-wiki:graph`,
+    `llm-wiki:ingest`, `llm-wiki:use`, `llm-wiki:help`)
+  - `acp_max_sessions` config key
+  - `agent-client-protocol` dependency
+- Hand-rolled ACP server (`src/acp/`, ~1300 lines)
+
+
 ## [1.0.3] - 2026-11-30
 
 ### Changed
