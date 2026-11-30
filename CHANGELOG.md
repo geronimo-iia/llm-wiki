@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.0.1] — 2026-09-23
+
+### Security
+
+- **rustls** upgraded 0.23.43 → 0.23.45 (RUSTSEC-2026-0285, CVSS 5.3 medium): TLS 1.3 handshake messages incorrectly accepted across encryption level boundaries. Lockfile-only update; no API changes.
+- **hyper-rustls** upgraded 0.27.9 → 0.27.10 (patch).
+- **tokio-rustls** upgraded 0.26.4 → 0.26.5 (patch).
+- **chacha20** upgraded 0.10.1 → 0.10.2 (yanked version removed); **rand** upgraded 0.10.2 → 0.10.3. Lockfile-only update.
+
+### Added
+
+- **Jieba tokenizer for Chinese full-text search** — set `tokenizer = "jieba"` in `[index]` and run `wiki index rebuild`. Segments CJK text so queries like `机坪` return pages containing that word. English search is unaffected. Backed by `tantivy-jieba 0.20` / `jieba-rs`.
+
+### Changed
+
+- Replaced deprecated `rmcp::model::ServerInfo` type alias with `ServerConfig` in MCP server handler.
+- **jsonschema** upgraded 0.53.0 → 0.56.0.
+
 ## [1.0.0] — 2026-08-31
 
 ### Security
