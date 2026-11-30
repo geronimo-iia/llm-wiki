@@ -8,9 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.2] - [Unreleased]
 
+### Security
+
+- **`rustls-webpki`** upgraded 0.103.14 → 0.103.17 (RUSTSEC-2026-0382): certificate verification could accept distrusted intermediates. Lockfile-only update via `reqwest` 0.13.5.
+- **`webpki-root-certs`** upgraded 1.0.9 → 1.0.12 (RUSTSEC-2026-0383): bundled root certificates allowed trust in distrusted emSign intermediates. Lockfile-only update.
+- **`reqwest`** upgraded 0.13.4 → 0.13.5; **`jsonschema`** upgraded 0.62 → 0.63.2. Lockfile-only updates.
+- **`petgraph-live`** upgraded 0.5.0 → 0.5.1. Lockfile-only update.
+- **`notify`** upgraded 8.2.2 → 9.0.0 ([#200](https://github.com/geronimo-iia/llm-wiki/pull/200)). No API changes required.
+- Remaining open advisories suppressed in `.cargo/audit.toml` (all blocked upstream): `libz-sys` (via `git2` 0.21), `url` 2.5.8 (via `reqwest` ^2.5 pin), `zstd`/`zstd-safe` (via `jieba-rs`/`tantivy-jieba`).
+
 ### Fixed
 
-- **`notify` upgraded 8.2.2 → 9.0.0** — major version bump; no API changes required in `src/watch.rs` (only `RecommendedWatcher`, `RecursiveMode`, and `EventKind` are used, all unchanged in v9).
 - **MCP 2026-07-28 clients unable to connect** — `ttlMs` and `cacheScope` were absent from `tools/list`, `resources/list`, and `resources/read` responses; strict 2026-07-28 hosts rejected the response and tore the connection down before any tool could be called. Raised the rmcp floor from 3.1 to 3.5.1, which added server-side defaulting of missing cache hints for 2026-07-28 peers ([#187](https://github.com/geronimo-iia/llm-wiki/pull/187)).
 
 ## [1.0.1] — 2026-09-23
@@ -37,7 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Path traversal, info-disclosure, and oversized-input vectors closed across the MCP surface. Absolute filesystem paths (index path, config path, error strings) no longer leak to LLM clients — all tool errors are redacted before dispatch. MCP string parameters are bounded at 8 192 bytes by default (`serve.mcp_max_param_len`); content writes are capped at 10 MB. Slug inputs in `wiki_history`, `wiki_suggest`, `wiki_content_commit`, and `resolve_read_target` validated before any filesystem access. Three CVEs resolved in dependencies (`memmap2`, `event-listener`, `h2`).
 
-Two security advisories suppressed in `audit.toml` (upstream-blocked, no fix available in the required version range):
+Two security advisories suppressed in `.cargo/audit.toml` (upstream-blocked, no fix available in the required version range):
 
 - **RUSTSEC-2026-0253** (`lru` use-after-free) — `lru 0.16.4` has a confirmed unsoundness (panic inside `LruCache::pop()` can trigger use-after-free). `lru` is a transitive dependency of `tantivy ^0.26`, which pins `lru ^0.16.3`; no fixed version exists in that range. `llm-wiki-engine` does not call `LruCache::pop()` directly; the trigger requires a panic inside tantivy LRU internals, which is not a realistic scenario under expected workloads. Risk: **low**. Re-evaluate after each `tantivy` release. Decision: `docs/decisions/1.0.0/suppress-lru-rustsec-2026-0253.md`.
 
