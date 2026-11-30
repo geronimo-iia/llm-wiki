@@ -21,4 +21,6 @@ ignore = [
     # zstd-safe 7.2.4 unsound (multiple advisories) - same chain as zstd above.
     "RUSTSEC-2026-0398",
     "RUSTSEC-2026-0403",
+    # chrono unmaintained - direct dep; migration tracked in issue #202.
+    "RUSTSEC-2026-0543",
 ]
