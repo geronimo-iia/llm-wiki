@@ -5,7 +5,7 @@ A headless wiki engine for agents. 24 MCP tools. One Rust binary. No LLM inside.
 **Build knowledge that compounds — not answers that evaporate.**
 
 A git-backed Markdown wiki — searchable, typed, graph-linked. Accessible from
-the command line, from any MCP-compatible agent, or from any IDE via ACP.
+the command line or from any MCP-compatible agent.
 
 ![llm-wiki](docs/llm_wiki.png)
 
@@ -126,31 +126,7 @@ Add to your agent or IDE's MCP config:
 }
 ```
 
-Works with Claude Code, VS Code (Copilot), Cursor, Windsurf, and any MCP-compatible client. For Zed (ACP over stdio), see the [IDE integration guide](docs/guides/ide-integration.md).
-
-## IDE integration via ACP
-
-In addition to MCP, llm-wiki speaks **ACP** (Agent Client Protocol) — a
-session-oriented streaming protocol over stdio. Connect from Zed or any
-ACP-compatible editor and trigger built-in workflows directly from the IDE
-panel:
-
-| Prompt | What runs |
-| ------ | --------- |
-| `llm-wiki:research <query>` | Search + read top results, stream summaries |
-| `llm-wiki:lint [rules]` | Run structural lint rules, stream findings |
-| `llm-wiki:graph [root]` | Build and stream the concept graph |
-| `llm-wiki:ingest [path]` | Ingest a path, stream the report |
-| `llm-wiki:use <slug>` | Stream a page body directly into the IDE |
-| `llm-wiki:help` | List all available workflows |
-
-Start with `--acp` alongside `--http` to give ACP exclusive stdio:
-
-```bash
-llm-wiki serve --acp --http :18765
-```
-
-→ [IDE integration guide](docs/guides/ide-integration.md) · [ACP configuration](docs/guides/configuration.md)
+Works with Claude Code, VS Code (Copilot), Cursor, Windsurf, Zed, and any MCP-compatible client.
 
 ## What agents can do
 
@@ -230,7 +206,6 @@ Single Rust binary. No runtime, no database, no Docker.
 | Git | [git2](https://crates.io/crates/git2) — libgit2 bindings |
 | Graph | [petgraph](https://crates.io/crates/petgraph) — typed DiGraph |
 | MCP | [rmcp](https://crates.io/crates/rmcp) — stdio + Streamable HTTP |
-| ACP | [agent-client-protocol](https://crates.io/crates/agent-client-protocol) |
 
 ## Documentation
 
