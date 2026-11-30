@@ -1,5 +1,5 @@
 //! Git-backed wiki engine. Full-text search, typed pages, concept graph,
-//! MCP and ACP transports. The CLI is the primary interface; this crate also
+//! MCP transport. The CLI is the primary interface; this crate also
 //! exposes the engine internals for embedding or testing.
 //! See [`examples/embed.rs`](../examples/embed.rs) for a minimal embedding example.
 #![warn(unreachable_pub)]
@@ -21,8 +21,6 @@ pub use search::SearchResult;
 // SpaceTypeRegistry is only reachable via EngineState::spaces deep path. Both are
 // accessible via their module paths for embedders who need them.
 
-/// ACP (Agent Client Protocol) transport and session handling.
-pub mod acp;
 /// CLI argument structs and subcommand enums.
 pub mod cli;
 /// Global and per-wiki configuration types and loaders.
