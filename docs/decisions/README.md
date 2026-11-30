@@ -2,6 +2,14 @@
 
 Architectural decisions and their rationale, grouped by release.
 
+## v1.2.0
+
+### Transport & Protocol
+
+| Decision | Summary |
+| -------- | ------- |
+| [drop-acp-support](1.2.0/drop-acp-support.md) | ACP removed entirely — `agent-client-protocol-rmcp` MCP-over-ACP bridge is for clients/proxies to inject tools into agents, not for agents to expose tools; ~1300 lines deleted; MCP remains sole protocol |
+
 ## v1.0.1
 
 ### Tokenization
