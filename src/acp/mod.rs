@@ -70,6 +70,6 @@ pub type StepResult<T = ()> = std::result::Result<T, agent_client_protocol::sche
 pub fn make_tool_id(workflow: &str, step: &str) -> String {
     format!(
         "{workflow}-{step}-{}",
-        chrono::Utc::now().timestamp_millis()
+        jiff::Timestamp::now().as_millisecond()
     )
 }

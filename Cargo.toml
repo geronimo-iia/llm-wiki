@@ -1,6 +1,6 @@
 [package]
 name = "llm-wiki-engine"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 rust-version = "1.95"
 description = "Git-backed wiki engine with MCP/ACP server — bring your own LLM"
@@ -68,7 +68,7 @@ walkdir    = "2"
 globset    = "0.4"
 
 # Date/time
-chrono     = { version = "0.4", default-features = false, features = ["clock", "std"] }
+jiff       = { version = "1", features = ["std"] }
 
 # Git
 git2       = { version = "0.21", default-features = false, features = ["vendored-libgit2"] }

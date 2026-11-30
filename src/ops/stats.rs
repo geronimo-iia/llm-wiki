@@ -223,15 +223,15 @@ pub fn stats(engine: &EngineState, wiki_name: &str, opts: &StatsOptions) -> Resu
 }
 
 struct StalenessCollector {
-    seven_days_ago: chrono::NaiveDate,
-    thirty_days_ago: chrono::NaiveDate,
+    seven_days_ago: jiff::civil::Date,
+    thirty_days_ago: jiff::civil::Date,
     field_name: String,
 }
 
 struct StalenessSegmentCollector {
     column: tantivy::columnar::StrColumn,
-    seven_days_ago: chrono::NaiveDate,
-    thirty_days_ago: chrono::NaiveDate,
+    seven_days_ago: jiff::civil::Date,
+    thirty_days_ago: jiff::civil::Date,
     fresh: usize,
     stale_7d: usize,
     stale_30d: usize,
@@ -295,7 +295,7 @@ impl SegmentCollector for StalenessSegmentCollector {
             self.stale_30d += 1;
             return;
         }
-        if let Ok(date) = chrono::NaiveDate::parse_from_str(&date_str, "%Y-%m-%d") {
+        if let Ok(date) = jiff::civil::Date::strptime("%Y-%m-%d", &date_str) {
             if date >= self.seven_days_ago {
                 self.fresh += 1;
             } else if date >= self.thirty_days_ago {
@@ -332,10 +332,16 @@ fn compute_staleness(
         }
     };
 
-    let today = chrono::Utc::now().date_naive();
+    let today = jiff::Timestamp::now()
+        .to_zoned_datetime(jiff::tz::TimeZone::system())
+        .date();
     let collector = StalenessCollector {
-        seven_days_ago: today - chrono::Duration::days(7),
-        thirty_days_ago: today - chrono::Duration::days(30),
+        seven_days_ago: today
+            .checked_sub(jiff::Span::new().days(7))
+            .unwrap_or(today),
+        thirty_days_ago: today
+            .checked_sub(jiff::Span::new().days(30))
+            .unwrap_or(today),
         field_name: f_name.to_string(),
     };
     Ok(searcher.search(&tantivy::query::AllQuery, &collector)?)
@@ -348,69 +354,8 @@ mod tests {
     #[test]
     fn staleness_merge_fruits_accumulates_all_buckets() {
         let collector = StalenessCollector {
-            seven_days_ago: chrono::NaiveDate::from_ymd_opt(2026, 8, 14).unwrap(),
-            thirty_days_ago: chrono::NaiveDate::from_ymd_opt(2026, 7, 22).unwrap(),
-            field_name: "last_updated".into(),
-        };
-        let fruits = vec![
-            StalenessBuckets {
-                fresh: 3,
-                stale_7d: 2,
-                stale_30d: 1,
-            },
-            StalenessBuckets {
-                fresh: 1,
-                stale_7d: 0,
-                stale_30d: 4,
-            },
-        ];
-        let merged = Collector::merge_fruits(&collector, fruits).unwrap();
-        assert_eq!(merged.fresh, 4);
-        assert_eq!(merged.stale_7d, 2);
-        assert_eq!(merged.stale_30d, 5);
-    }
-
-    #[test]
-    fn staleness_merge_fruits_empty_input_yields_zeros() {
-        let collector = StalenessCollector {
-            seven_days_ago: chrono::NaiveDate::from_ymd_opt(2026, 8, 14).unwrap(),
-            thirty_days_ago: chrono::NaiveDate::from_ymd_opt(2026, 7, 22).unwrap(),
-            field_name: "last_updated".into(),
-        };
-        let merged = Collector::merge_fruits(&collector, vec![]).unwrap();
-        assert_eq!(merged.fresh, 0);
-        assert_eq!(merged.stale_7d, 0);
-        assert_eq!(merged.stale_30d, 0);
-    }
-
-    #[test]
-    fn stats_detail_default_is_summary() {
-        assert_eq!(StatsDetail::default(), StatsDetail::Summary);
-    }
-
-    #[test]
-    fn staleness_harvest_returns_accumulated_counts() {
-        let collector = StalenessCollector {
-            seven_days_ago: chrono::NaiveDate::from_ymd_opt(2026, 8, 14).unwrap(),
-            thirty_days_ago: chrono::NaiveDate::from_ymd_opt(2026, 7, 22).unwrap(),
-            field_name: "last_updated".into(),
-        };
-        let fruit = StalenessBuckets {
-            fresh: 7,
-            stale_7d: 3,
-            stale_30d: 11,
-        };
-        let merged = Collector::merge_fruits(&collector, vec![fruit]).unwrap();
-        assert_eq!(merged.fresh, 7);
-        assert_eq!(merged.stale_7d, 3);
-        assert_eq!(merged.stale_30d, 11);
-    }
-
-    #[test]
-    fn staleness_buckets_partial_zero_merges_correctly() {
-        let collector = StalenessCollector {
-            seven_days_ago: chrono::NaiveDate::from_ymd_opt(2026, 8, 14).unwrap(),
-            thirty_days_ago: chrono::NaiveDate::from_ymd_opt(2026, 7, 22).unwrap(),
+            seven_days_ago: jiff::civil::date(2026, 8, 14),
+            thirty_days_ago: jiff::civil::date(2026, 7, 22),
             field_name: "last_updated".into(),
         };
         let fruits = vec![

@@ -22,5 +22,5 @@ ignore = [
     "RUSTSEC-2026-0398",
     "RUSTSEC-2026-0403",
     # chrono unmaintained - direct dep; migration tracked in issue #202.
-    "RUSTSEC-2026-0543",
+    # "RUSTSEC-2026-0543",
 ]

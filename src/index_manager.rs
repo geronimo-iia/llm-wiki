@@ -4,8 +4,8 @@ use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use anyhow::{Context, Result};
-use chrono::Utc;
 use git2::Delta;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use tantivy::{
     Index, IndexReader, IndexWriter, Searcher, Term,
@@ -536,7 +536,7 @@ impl SpaceIndexManager {
         let commit = git::current_head(repo_root).unwrap_or_default();
         let state = IndexState {
             schema_hash: registry.schema_hash().to_string(),
-            built: Utc::now().to_rfc3339(),
+            built: Timestamp::now().to_string(),
             pages,
             sections,
             commit,
@@ -861,7 +861,7 @@ impl SpaceIndexManager {
         let commit = git::current_head(repo_root).unwrap_or_default();
         let state = IndexState {
             schema_hash: registry.schema_hash().to_string(),
-            built: Utc::now().to_rfc3339(),
+            built: Timestamp::now().to_string(),
             pages: total_pages,
             sections: total_sections,
             commit,

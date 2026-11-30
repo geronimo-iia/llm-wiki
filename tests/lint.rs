@@ -423,7 +423,11 @@ fn stale_recent_page_not_flagged_regardless_of_confidence() {
     let dir = tempfile::tempdir().unwrap();
     let wiki_root = setup_repo(dir.path());
 
-    let recent = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    let recent = jiff::Timestamp::now()
+        .to_zoned_datetime(jiff::tz::TimeZone::system())
+        .date()
+        .strftime("%Y-%m-%d")
+        .to_string();
     write_page(
         &wiki_root,
         "concepts/shaky.md",

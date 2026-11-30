@@ -2,7 +2,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Result, bail};
-use chrono::Local;
+use jiff::{Timestamp, tz::TimeZone};
 use serde_yaml::Value;
 
 /// Read page-level `confidence` from frontmatter; map legacy string values.
@@ -176,7 +176,11 @@ pub fn write(frontmatter: &BTreeMap<String, Value>, body: &str) -> Result<String
 
 /// Generate minimal frontmatter for a file without any.
 pub fn generate_minimal(title: &str) -> BTreeMap<String, Value> {
-    let today = Local::now().format("%Y-%m-%d").to_string();
+    let today = Timestamp::now()
+        .to_zoned_datetime(TimeZone::system())
+        .date()
+        .strftime("%Y-%m-%d")
+        .to_string();
     let mut fm = BTreeMap::new();
     fm.insert("title".into(), Value::String(title.into()));
     fm.insert("type".into(), Value::String("page".into()));
@@ -187,7 +191,11 @@ pub fn generate_minimal(title: &str) -> BTreeMap<String, Value> {
 
 /// Scaffold frontmatter for a new page or section.
 pub fn scaffold(slug: &Slug, section: bool) -> BTreeMap<String, Value> {
-    let today = Local::now().format("%Y-%m-%d").to_string();
+    let today = Timestamp::now()
+        .to_zoned_datetime(TimeZone::system())
+        .date()
+        .strftime("%Y-%m-%d")
+        .to_string();
     let mut fm = BTreeMap::new();
     fm.insert("title".into(), Value::String(slug.title()));
     fm.insert("status".into(), Value::String("draft".into()));

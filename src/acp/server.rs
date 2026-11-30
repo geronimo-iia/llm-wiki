@@ -107,7 +107,7 @@ pub async fn serve_acp(
                             );
                         }
                     }
-                    let id = format!("session-{}", chrono::Utc::now().timestamp_millis());
+                    let id = format!("session-{}", jiff::Timestamp::now().as_millisecond());
                     let _span =
                         tracing::info_span!("acp_new_session", session = %id).entered();
                     let wiki = req
@@ -120,7 +120,7 @@ pub async fn serve_acp(
                         id: id.clone(),
                         label: None,
                         wiki,
-                        created_at: chrono::Utc::now().timestamp() as u64,
+                        created_at: jiff::Timestamp::now().as_second() as u64,
                         active_run: None,
                         cancelled: Arc::new(AtomicBool::new(false)),
                     };
@@ -217,7 +217,7 @@ pub async fn serve_acp(
                         let mut s = sessions.lock();
                         if let Some(sess) = s.get_mut(&session_id_str) {
                             sess.active_run =
-                                Some(format!("run-{}", chrono::Utc::now().timestamp_millis()));
+                                Some(format!("run-{}", jiff::Timestamp::now().as_millisecond()));
                         }
                     }
 
