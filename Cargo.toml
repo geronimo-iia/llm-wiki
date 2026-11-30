@@ -82,7 +82,7 @@ rmcp       = { version = "3.5.1", features = ["server", "transport-io", "transpo
 axum       = "0.8"
 
 # ACP server
-agent-client-protocol = "2.0"
+agent-client-protocol = "5.6"
 tokio-util = { version = "0.7", features = ["compat"] }
 notify = "9"
 tempfile = "3"
