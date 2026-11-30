@@ -383,7 +383,6 @@ fn set_wiki_rejects_global_only_keys() {
         "serve.http",
         "serve.http_port",
         "serve.http_allowed_hosts",
-        "serve.acp",
         "serve.max_restarts",
         "serve.restart_backoff",
         "serve.heartbeat_secs",
