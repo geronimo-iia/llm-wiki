@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`notify` upgraded 8.2.2 → 9.0.0** — major version bump; no API changes required in `src/watch.rs` (only `RecommendedWatcher`, `RecursiveMode`, and `EventKind` are used, all unchanged in v9).
 - **MCP 2026-07-28 clients unable to connect** — `ttlMs` and `cacheScope` were absent from `tools/list`, `resources/list`, and `resources/read` responses; strict 2026-07-28 hosts rejected the response and tore the connection down before any tool could be called. Raised the rmcp floor from 3.1 to 3.5.1, which added server-side defaulting of missing cache hints for 2026-07-28 peers ([#187](https://github.com/geronimo-iia/llm-wiki/pull/187)).
 
 ## [1.0.1] — 2026-09-23
