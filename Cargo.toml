@@ -3,14 +3,14 @@ name = "llm-wiki-engine"
 version = "1.0.3"
 edition = "2024"
 rust-version = "1.95"
-description = "Git-backed wiki engine with MCP/ACP server — bring your own LLM"
+description = "Git-backed wiki engine with MCP server — bring your own LLM"
 authors = ["Jerome Guibert <jguibert@gmail.com>"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/geronimo-iia/llm-wiki"
 homepage = "https://github.com/geronimo-iia/llm-wiki"
 documentation = "https://docs.rs/llm-wiki-engine"
 readme = "README.md"
-keywords = ["wiki", "knowledge-base", "mcp", "git", "acp"]
+keywords = ["wiki", "knowledge-base", "mcp", "git"]
 categories = ["command-line-utilities", "development-tools"]
 exclude = [".github/", "tests/", "tests-integration/", "docs/"]
 
@@ -81,10 +81,9 @@ git2       = { version = "0.21", default-features = false, features = ["vendored
 rmcp       = { version = "3.5.1", features = ["server", "transport-io", "transport-streamable-http-server"] }
 axum       = "0.8"
 
-# ACP server
-agent-client-protocol = "2.0"
-tokio-util = { version = "0.7", features = ["compat"] }
+# Filesystem watcher
 notify = "9"
+tokio-util = "0.7"
 tempfile = "3"
 
 [dev-dependencies]
