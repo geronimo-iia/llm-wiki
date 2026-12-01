@@ -145,7 +145,7 @@ yet implemented. Currently requires a server restart.
 ### llm-wiki serve
 
 `WikiEngine` built once at startup. `Arc<RwLock<EngineState>>` shared
-across all transports (stdio, SSE, ACP). Read-heavy workload — most
+across all transports (stdio, HTTP). Read-heavy workload — most
 tool calls only read.
 
 ### CLI commands

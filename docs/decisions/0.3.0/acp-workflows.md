@@ -6,6 +6,9 @@ date: "2026-05-01"
 
 # ACP Workflows v0.3.0
 
+> **Superseded**: ACP support was removed in v1.2.0. See
+> [1.2.0/drop-acp-support.md](../1.2.0/drop-acp-support.md).
+
 ## Decision
 
 Ship ACP as a first-class transport with six workflows (`research`, `lint`, `graph`, `ingest`, `use`, `help`), cooperative cancellation via `Arc<AtomicBool>`, session cap via `serve.acp_max_sessions`, and proactive watcher push via mpsc channel.

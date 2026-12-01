@@ -8,9 +8,8 @@ last_updated: "2025-07-23"
 # llm-wiki
 
 A git-backed wiki engine that turns a folder of Markdown files into a
-searchable, structured knowledge base. Accessible from the command line,
-from any MCP-compatible agent (stdio or Streamable HTTP), or from any
-IDE via ACP.
+searchable, structured knowledge base. Accessible from the command line
+or from any MCP-compatible agent (stdio or Streamable HTTP).
 
 ### Design principles
 
@@ -94,7 +93,7 @@ Three independent pieces, three repositories:
 │   tantivy + git     │   │   agentskills.io    │   │   GitHub Pages CI   │
 └────────┬────────────┘   └────────┬────────────┘   └────────┬────────────┘
          │                         │                          │
-         │  MCP/ACP/CLI            │  SKILL.md files          │  reads wiki/
+         │  MCP/CLI                 │  SKILL.md files          │  reads wiki/
          │                         │                          │
          └─────────┬───────────────┘                          │
                    │                                          │
@@ -113,8 +112,7 @@ Three independent pieces, three repositories:
 **llm-wiki** (engine) — a Rust binary that manages wiki repositories.
 19 MCP tools for space management, content operations, schema
 management, search, graph traversal, history, stats, and suggestions.
-Three transports: stdio (always on), Streamable HTTP (opt-in), ACP
-(opt-in). No embedded LLM prompts. No workflow logic.
+Two transports: stdio (always on), Streamable HTTP (opt-in). No embedded LLM prompts. No workflow logic.
 
 **llm-wiki-skills** (plugin) — a Claude Code plugin with skills that
 teach agents how to use the engine. Also usable by any agent that reads
@@ -307,7 +305,7 @@ traces back to both. The graph makes these relationships navigable.
 
 ## The Tools
 
-The engine exposes MCP/ACP tools in four groups:
+The engine exposes MCP tools in four groups:
 
 | Group              | Tools                                                                                                                                          |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -317,8 +315,8 @@ The engine exposes MCP/ACP tools in four groups:
 | Content operations | `wiki_content_read`, `wiki_content_write`, `wiki_content_new`, `wiki_content_commit`                                                           |
 | Search & index     | `wiki_search`, `wiki_list`, `wiki_ingest`, `wiki_graph`, `wiki_history`, `wiki_stats`, `wiki_suggest`, `wiki_index_rebuild`, `wiki_index_status` |
 
-Every tool is available via MCP (stdio + HTTP), ACP, and CLI. The same
-tool surface, three transports.
+Every tool is available via MCP (stdio + HTTP) and CLI. The same
+tool surface, two transports.
 
 A tool belongs in the engine if and only if it requires stateful access
 that a skill cannot replicate: filesystem writes, git operations,

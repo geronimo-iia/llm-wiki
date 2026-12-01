@@ -93,11 +93,9 @@ auto_recovery = true
 http             = false
 http_port        = 8080
 http_allowed_hosts = ["localhost", "127.0.0.1", "::1"]
-acp             = false
 max_restarts    = 10
 restart_backoff = 1
 heartbeat_secs  = 60
-acp_max_sessions = 20
 
 [logging]
 log_path      = "~/.llm-wiki/logs"
@@ -183,11 +181,9 @@ is rejected.
 | `serve.http`             | `false`            | Enable HTTP transport by default          |
 | `serve.http_port`        | `8080`             | HTTP port                                 |
 | `serve.http_allowed_hosts` | `localhost,127.0.0.1,::1` | Allowed Host headers (DNS rebinding protection) |
-| `serve.acp`             | `false`            | Enable ACP transport by default           |
 | `serve.max_restarts`    | `10`               | Max transport restarts; `0` = no restart  |
 | `serve.restart_backoff` | `1`                | Initial backoff seconds; doubles, cap 30s |
 | `serve.heartbeat_secs`  | `60`               | Heartbeat interval; `0` = disabled        |
-| `serve.acp_max_sessions` | `20`              | Max concurrent ACP sessions; `NewSession` returns an error when reached |
 | `serve.mcp_max_param_len` | `8192`           | Max byte length of any MCP tool string parameter; larger inputs are rejected with an error |
 | `watch.debounce_ms`    | `500`              | Filesystem watcher debounce interval in ms |
 | `logging.log_path`      | `~/.llm-wiki/logs` | Log file directory; empty = stderr only   |

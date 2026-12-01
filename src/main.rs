@@ -630,7 +630,6 @@ fn main() -> Result<()> {
 
         Commands::Serve {
             http,
-            acp,
             watch,
             dry_run,
         } => {
@@ -638,9 +637,6 @@ fn main() -> Result<()> {
                 let mut transports = vec!["stdio".to_string()];
                 if http.is_some() {
                     transports.push("http".to_string());
-                }
-                if acp {
-                    transports.push("acp".to_string());
                 }
                 if watch {
                     transports.push("watch".to_string());
@@ -656,7 +652,6 @@ fn main() -> Result<()> {
             rt.block_on(llm_wiki_engine::server::serve(
                 &config_path,
                 http_port,
-                acp,
                 watch,
             ))?;
         }
@@ -779,8 +774,7 @@ fn main() -> Result<()> {
                     tokio::signal::ctrl_c().await.ok();
                     cancel_for_signal.cancel();
                 });
-                let (push_tx, _push_rx) = tokio::sync::mpsc::channel(1);
-                llm_wiki_engine::watch::run_watcher(manager, debounce, cancel, push_tx).await
+                llm_wiki_engine::watch::run_watcher(manager, debounce, cancel).await
             })?;
             let _ = wiki; // reserved for future single-wiki watch
         }

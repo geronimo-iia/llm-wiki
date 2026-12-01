@@ -1,6 +1,6 @@
 BINARY ?= ../target/debug/llm-wiki
 
-.PHONY: install test test-engine test-acp test-mcp lint lint-fix
+.PHONY: install test test-engine test-mcp lint lint-fix
 
 install:
 	uv sync --group dev
@@ -8,13 +8,10 @@ install:
 test-engine: install
 	LLM_WIKI_BIN=$(BINARY) uv run pytest engine/ -v
 
-test-acp: install
-	LLM_WIKI_BIN=$(BINARY) uv run pytest acp/ -v
-
 test-mcp: install
 	LLM_WIKI_BIN=$(BINARY) uv run pytest mcp/ -v
 
-test: test-engine test-acp test-mcp
+test: test-engine test-mcp
 
 lint: install
 	uv run ruff check .

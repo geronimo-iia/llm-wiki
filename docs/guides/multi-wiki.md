@@ -195,4 +195,4 @@ wikis through the same tool surface. Each wiki has its own:
 - Git repository
 
 They share the same `WikiEngine` process and the same transports
-(stdio, SSE, ACP).
+(stdio, HTTP).

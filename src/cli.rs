@@ -194,14 +194,11 @@ pub enum Commands {
         #[arg(long)]
         status: Option<String>,
     },
-    /// Start the wiki MCP/ACP server
+    /// Start the wiki MCP server
     Serve {
         /// Enable HTTP transport (optional port, e.g. :8080)
         #[arg(long, value_name = "PORT")]
         http: Option<Option<String>>,
-        /// Enable ACP transport
-        #[arg(long)]
-        acp: bool,
         /// Enable filesystem watcher
         #[arg(long)]
         watch: bool,

@@ -396,15 +396,11 @@ fn default_max_pages() -> usize {
     100_000
 }
 
-fn default_acp_max_sessions() -> usize {
-    20
-}
-
 fn default_mcp_max_param_len() -> usize {
     8192
 }
 
-/// `[serve]` section — HTTP and ACP server configuration.
+/// `[serve]` section — HTTP server configuration.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ServeConfig {
     /// Enable the HTTP transport by default (default: false).
@@ -416,21 +412,15 @@ pub struct ServeConfig {
     /// Hostnames accepted by the HTTP server (default: localhost variants).
     #[serde(default = "default_http_allowed_hosts")]
     pub http_allowed_hosts: Vec<String>,
-    /// Enable the ACP transport by default (default: false).
-    #[serde(default)]
-    pub acp: bool,
     /// Maximum automatic restart attempts after a server crash (default: 10).
     #[serde(default = "default_max_restarts")]
     pub max_restarts: u32,
     /// Seconds to wait between restart attempts (default: 1).
     #[serde(default = "default_restart_backoff")]
     pub restart_backoff: u32,
-    /// Interval in seconds between ACP heartbeat pings (default: 60).
+    /// Interval in seconds between heartbeat pings (default: 60).
     #[serde(default = "default_heartbeat_secs")]
     pub heartbeat_secs: u32,
-    /// Maximum number of concurrent ACP sessions (default: 20). Rejects NewSession when reached.
-    #[serde(default = "default_acp_max_sessions")]
-    pub acp_max_sessions: usize,
     /// Maximum byte length of any string parameter accepted by MCP tools (default: 8192).
     #[serde(default = "default_mcp_max_param_len")]
     pub mcp_max_param_len: usize,
@@ -442,11 +432,9 @@ impl Default for ServeConfig {
             http: false,
             http_port: default_http_port(),
             http_allowed_hosts: default_http_allowed_hosts(),
-            acp: false,
             max_restarts: default_max_restarts(),
             restart_backoff: default_restart_backoff(),
             heartbeat_secs: default_heartbeat_secs(),
-            acp_max_sessions: default_acp_max_sessions(),
             mcp_max_param_len: default_mcp_max_param_len(),
         }
     }
@@ -1053,11 +1041,12 @@ pub fn set_global_config_value(global: &mut GlobalConfig, key: &str, value: &str
             global.serve.http_allowed_hosts =
                 value.split(',').map(|s| s.trim().to_string()).collect();
         }
-        "serve.acp" => global.serve.acp = value.parse()?,
+        "serve.acp" | "serve.acp_max_sessions" => {
+            anyhow::bail!("{key} was removed in 1.2.0 — ACP is no longer supported");
+        }
         "serve.max_restarts" => global.serve.max_restarts = value.parse()?,
         "serve.restart_backoff" => global.serve.restart_backoff = value.parse()?,
         "serve.heartbeat_secs" => global.serve.heartbeat_secs = value.parse()?,
-        "serve.acp_max_sessions" => global.serve.acp_max_sessions = value.parse()?,
         "serve.mcp_max_param_len" => global.serve.mcp_max_param_len = value.parse()?,
         "ingest.auto_commit" => global.ingest.auto_commit = value.parse()?,
         "history.follow" => global.history.follow = value.parse()?,
@@ -1141,11 +1130,12 @@ pub fn get_config_value(resolved: &ResolvedConfig, global: &GlobalConfig, key: &
         "serve.http" => global.serve.http.to_string(),
         "serve.http_port" => global.serve.http_port.to_string(),
         "serve.http_allowed_hosts" => global.serve.http_allowed_hosts.join(","),
-        "serve.acp" => global.serve.acp.to_string(),
         "serve.max_restarts" => global.serve.max_restarts.to_string(),
         "serve.restart_backoff" => global.serve.restart_backoff.to_string(),
         "serve.heartbeat_secs" => global.serve.heartbeat_secs.to_string(),
-        "serve.acp_max_sessions" => global.serve.acp_max_sessions.to_string(),
+        "serve.acp" | "serve.acp_max_sessions" => {
+            "removed in 1.2.0 — ACP is no longer supported".to_string()
+        }
         "serve.mcp_max_param_len" => global.serve.mcp_max_param_len.to_string(),
         "validation.type_strictness" => resolved.validation.type_strictness.to_string(),
         "logging.log_path" => global.logging.log_path.clone(),
@@ -1337,11 +1327,9 @@ pub fn set_wiki_config_value(wiki_cfg: &mut WikiConfig, key: &str, value: &str) 
         | "serve.http"
         | "serve.http_port"
         | "serve.http_allowed_hosts"
-        | "serve.acp"
         | "serve.max_restarts"
         | "serve.restart_backoff"
         | "serve.heartbeat_secs"
-        | "serve.acp_max_sessions"
         | "serve.mcp_max_param_len"
         | "logging.log_path"
         | "logging.log_rotation"
@@ -1445,7 +1433,6 @@ mod tests {
         assert_eq!(srv.max_restarts, default_max_restarts());
         assert_eq!(srv.restart_backoff, default_restart_backoff());
         assert_eq!(srv.heartbeat_secs, default_heartbeat_secs());
-        assert_eq!(srv.acp_max_sessions, default_acp_max_sessions());
         assert_eq!(srv.mcp_max_param_len, default_mcp_max_param_len());
 
         let v = ValidationConfig::default();

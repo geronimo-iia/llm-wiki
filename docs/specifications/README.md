@@ -58,7 +58,7 @@ Engine behavior contracts.
 | [index-management.md](engine/index-management.md) | Tantivy schema, field mapping, staleness, versioning, rebuild        |
 | [graph.md](engine/graph.md)                       | Petgraph: typed nodes, labeled edges, rendering                      |
 | [ingest-pipeline.md](engine/ingest-pipeline.md)   | Page discovery, validate → alias → index → commit flow               |
-| [server.md](engine/server.md)                     | Transports (stdio, SSE, ACP), multi-wiki, resilience, logging        |
+| [server.md](engine/server.md)                     | Transports (stdio, SSE), multi-wiki, resilience, logging             |
 
 ## Integrations
 
@@ -67,7 +67,6 @@ How external tools connect.
 | Spec                                              | Description                                   |
 | ------------------------------------------------- | --------------------------------------------- |
 | [mcp-clients.md](integrations/mcp-clients.md)     | Cursor, VS Code, Windsurf, generic MCP config |
-| [acp-transport.md](integrations/acp-transport.md) | ACP for Zed / VS Code agent panel             |
 
 
 ## Specification Status
@@ -106,7 +105,6 @@ How external tools connect.
 | `engine/ingest-pipeline.md`         | ready    |
 | `engine/server.md`                  | ready    |
 | `integrations/mcp-clients.md`       | ready    |
-| `integrations/acp-transport.md`     | ready    |
 
 | Status     | Meaning                                       |
 | ---------- | --------------------------------------------- |

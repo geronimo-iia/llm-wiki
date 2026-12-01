@@ -24,7 +24,7 @@ on:
         required: false
         default: "all"
         type: choice
-        options: [all, engine, mcp, acp]
+        options: [all, engine, mcp]
 
 concurrency:
   group: integration-${{ github.ref }}
@@ -64,7 +64,3 @@ jobs:
       - name: Run MCP suite
         if: ${{ inputs.suite == 'all' || inputs.suite == 'mcp' || inputs.suite == '' }}
         run: make -C tests-integration test-mcp BINARY=$(pwd)/target/debug/llm-wiki
-
-      - name: Run ACP suite
-        if: ${{ inputs.suite == 'all' || inputs.suite == 'acp' || inputs.suite == '' }}
-        run: make -C tests-integration test-acp BINARY=$(pwd)/target/debug/llm-wiki
