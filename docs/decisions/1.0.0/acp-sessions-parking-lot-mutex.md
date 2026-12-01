@@ -1,5 +1,8 @@
 # ACP Sessions: `parking_lot::Mutex` over `std::sync::Mutex` or `tokio::sync::Mutex`
 
+> **Superseded**: ACP support was removed in v1.2.0. See
+> [1.2.0/drop-acp-support.md](../1.2.0/drop-acp-support.md).
+
 ## Decision
 
 Replace `std::sync::Mutex` with `parking_lot::Mutex` for the `Sessions` type

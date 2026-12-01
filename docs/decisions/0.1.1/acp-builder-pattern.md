@@ -1,5 +1,8 @@
 # Decision: ACP Builder Pattern
 
+> **Superseded**: ACP support was removed in v1.2.0. See
+> [1.2.0/drop-acp-support.md](../1.2.0/drop-acp-support.md).
+
 ## Problem
 
 `agent-client-protocol` 0.11 removed the `Agent` trait. The old

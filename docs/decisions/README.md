@@ -24,7 +24,7 @@ Architectural decisions and their rationale, grouped by release.
 
 | Decision | Summary |
 | -------- | ------- |
-| [acp-sessions-parking-lot-mutex](1.0.0/acp-sessions-parking-lot-mutex.md) | `parking_lot::Mutex` for ACP `Sessions` — `tokio::sync::Mutex` rejected because helper functions are sync; `std::sync::Mutex` rejected due to poison crash vector; `parking_lot` already in transitive tree, zero new packages |
+| [acp-sessions-parking-lot-mutex](1.0.0/acp-sessions-parking-lot-mutex.md) | *(Superseded by 1.2.0)* `parking_lot::Mutex` for ACP `Sessions` |
 | [watcher-rebuild-guard-atomic-bool](1.0.0/watcher-rebuild-guard-atomic-bool.md) | `Arc<AtomicBool>` per `SpaceContext` to skip redundant concurrent rebuilds — `JoinHandle` abort rejected (Tantivy non-cancellable); per-wiki watch channel rejected (disproportionate); flag resets on re-mount; stuck-flag edge case on shutdown is benign |
 | [rebuild-lock-mutex-space-index-manager](1.0.0/rebuild-lock-mutex-space-index-manager.md) | `Mutex<()>` on `SpaceIndexManager` serialises concurrent `rebuild()` calls — Tantivy writer lock rejected (different `Index` instances); `state` write-lock rejected (blocks all reads); per-wiki channel rejected (disproportionate); complements `AtomicBool` watcher guard |
 | [spaces-atomic-rollback](1.0.0/spaces-atomic-rollback.md) | Direct `state.write()` for `set_default` rollback — `set_default("")` rejected (fails `contains_key` for empty string); rollback runs inside `with_config_lock` closure to prevent concurrent observers seeing intermediate state |
@@ -154,7 +154,7 @@ Architectural decisions and their rationale, grouped by release.
 
 | Decision | Summary |
 | -------- | ------- |
-| [acp-workflows](0.3.0/acp-workflows.md) | Six ACP workflows, cooperative cancellation, session cap, watcher push, `--http` flag requirement |
+| [acp-workflows](0.3.0/acp-workflows.md) | *(Superseded by 1.2.0)* Six ACP workflows, cooperative cancellation, session cap, watcher push |
 
 ### Graph
 
@@ -243,7 +243,7 @@ Architectural decisions and their rationale, grouped by release.
 
 | Decision | Summary |
 | -------- | ------- |
-| [acp-builder-pattern](0.1.1/acp-builder-pattern.md) | Agent builder replaces Agent trait; no LocalSet/channel/thread |
+| [acp-builder-pattern](0.1.1/acp-builder-pattern.md) | *(Superseded by 1.2.0)* Agent builder replaces Agent trait |
 | [rmcp-streamable-http](0.1.1/rmcp-streamable-http.md) | rmcp 1.x, SSE → Streamable HTTP, config rename, ACP bridge deferred |
 
 ### Tools & Search (2026-04-22 to 2026-04-23)
