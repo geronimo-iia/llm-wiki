@@ -64,11 +64,6 @@ llm-wiki/
 │   │   ├── tools.rs         # tool definitions + dispatch
 │   │   ├── handlers.rs      # MCP-specific: parse args, call ops, wrap result
 │   │   └── helpers.rs       # arg helpers, ToolResult, collect_page_uris
-│   └── acp/
-│       ├── mod.rs           # AcpSession, dispatch_workflow, make_tool_id
-│       ├── helpers.rs       # send_text, send_tool_call, send_tool_result, resolve_wiki_name
-│       ├── research.rs      # step_search, step_read, step_report_results, run_research
-│       └── server.rs        # serve_acp (Agent builder wiring)
 ├── tests/                   # integration tests
 ├── code-ref/                # previous implementation (reference)
 └── docs/
@@ -119,9 +114,8 @@ matrix build.
 | `walkdir`                             | 2                                                        | Filesystem traversal             |
 | `chrono`                              | 0.4 (clock, std)                                         | Date/time                        |
 | `git2`                                | 0.20                                                     | Git operations                   |
-| `rmcp`                                | 1 (server, transport-io, transport-streamable-http-server) | MCP server                       |
+| `rmcp`                                | 3 (server, transport-io, transport-streamable-http-server) | MCP server                       |
 | `axum`                                | 0.8                                                      | HTTP server for Streamable HTTP  |
-| `agent-client-protocol`               | 0.11                                                     | ACP agent (builder pattern)      |
 
 ### Dev
 

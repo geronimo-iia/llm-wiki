@@ -1,6 +1,6 @@
 ---
 title: "Tool Surface Overview"
-summary: "The MCP/ACP/CLI tools — design principle, grouping, and global flags."
+summary: "The MCP/CLI tools — design principle, grouping, and global flags."
 read_when:
   - Getting an overview of all available tools
   - Understanding why a tool belongs in the engine vs a skill
@@ -11,7 +11,7 @@ last_updated: "2026-08-18"
 # Tool Surface Overview
 
 The engine exposes 25 tools. Every tool is available via MCP
-(stdio + HTTP), ACP, and CLI. Same tool surface, three transports.
+(stdio + HTTP) and CLI. Same tool surface, two transports.
 
 ## Design Principle
 
@@ -104,7 +104,7 @@ All CLI commands accept:
 --wiki <name>    Target a specific wiki (default: global.default_wiki)
 ```
 
-All MCP/ACP tools accept an optional `wiki` parameter with the same
+All MCP tools accept an optional `wiki` parameter with the same
 semantics.
 
 ### Migration (1 tool)
@@ -116,7 +116,7 @@ References:
 
 ## CLI-Only Commands
 
-These commands are available via CLI only (no MCP/ACP equivalent).
+These commands are available via CLI only (no MCP equivalent).
 
 ### Log management
 

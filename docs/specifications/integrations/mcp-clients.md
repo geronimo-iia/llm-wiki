@@ -13,9 +13,6 @@ Any MCP-compatible client connects to llm-wiki by pointing at
 `llm-wiki serve`. stdio is always active — no flags needed. All
 registered wikis are mounted at startup.
 
-For session-oriented streaming in Zed or VS Code, use ACP instead. See
-[acp-transport.md](acp-transport.md).
-
 For Claude Code, use the `llm-wiki-skills` plugin — it starts the
 server and provides skills.
 

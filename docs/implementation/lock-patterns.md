@@ -287,28 +287,6 @@ Both `mount_wiki` and `remove` acquire `state.write()` independently; neither
 is nested inside the other. No deadlock risk — `with_config_lock` holds only
 `config_write_lock: Mutex<()>`, not `state`.
 
-## ACP Sessions: `parking_lot::Mutex`
-
-The `Sessions` type in `src/acp/mod.rs` uses `parking_lot::Mutex` instead of
-`std::sync::Mutex`.
-
-Rationale:
-
-- `parking_lot::Mutex::lock()` returns `MutexGuard` directly — no `Result`, no
-  `.unwrap()`, no poison concept. A panic in a critical section does not poison
-  the lock for subsequent callers.
-- Sync-friendly: works in both sync and async contexts without `.await`. Helper
-  functions stay sync; no cascade refactor required.
-- `parking_lot 0.12` is already in the transitive dependency tree (via
-  `jsonschema` and `tokio`). Adding it as a direct dependency pulls zero new
-  packages.
-
-Guards must still not be held across `.await` points. Keep all critical sections
-in explicit blocks that drop the guard before any subsequent async work.
-
-Do not use `tokio::sync::Mutex` for `Sessions` — the sync helpers that access it
-are not async and would require restructuring.
-
 ## Fields That Have Their Own Synchronisation
 
 These `SpaceContext` fields do NOT need the `EngineState` write lock for

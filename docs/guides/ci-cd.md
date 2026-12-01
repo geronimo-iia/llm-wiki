@@ -162,13 +162,12 @@ Generate a concept graph as a build artifact or commit it to the repo:
 ## Integration Test Workflow
 
 The integration suite lives in `tests-integration/` — a pytest project managed
-by `uv`. Three suites cover all transports:
+by `uv`. Two suites cover all transports:
 
 | Suite | Transport | Target |
 |---|---|---|
 | `engine/` | CLI subprocess | `make validate-py-engine` |
 | `mcp/` | MCP stdio (official `mcp` SDK) | `make validate-py-mcp` |
-| `acp/` | ACP NDJSON stdio (`asyncio`) | `make validate-py-acp` |
 
 Run all suites locally:
 
@@ -181,13 +180,12 @@ Run a specific suite:
 ```bash
 make validate-py-engine
 make validate-py-mcp
-make validate-py-acp
 ```
 
 The GitHub Actions workflow at `.github/workflows/integration.yml` triggers
 automatically on pushes to `main` that touch `src/**` or `tests-integration/**`,
 and can also be run manually from the Actions tab → **Integration Tests** →
-**Run workflow** with a `suite` input (`all`, `engine`, `mcp`, `acp`).
+**Run workflow** with a `suite` input (`all`, `engine`, `mcp`).
 
 The workflow:
 1. Builds the debug binary (`cargo build --locked`)
@@ -197,7 +195,7 @@ The workflow:
 No external tools required (`jq`, `mcptools`, etc.). Dependencies are declared
 in `tests-integration/pyproject.toml`.
 
-Use this after merging features that touch MCP handlers, ACP workflows, graph
+Use this after merging features that touch MCP handlers, graph
 rendering, or ingest logic — areas not covered by unit tests alone.
 
 ## Cross-platform Test Hygiene
