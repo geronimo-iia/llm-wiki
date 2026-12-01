@@ -13,7 +13,7 @@ last_updated: "2025-07-21"
 `llm-wiki serve` starts the engine server. It mounts all registered
 wikis at startup and exposes them via MCP tools. Wikis can be added
 or removed at runtime via space management tools. stdio is always
-active. SSE and ACP are opt-in and can run simultaneously.
+active. HTTP is opt-in.
 
 
 ## Transports
@@ -22,7 +22,6 @@ active. SSE and ACP are opt-in and can run simultaneously.
 | --------- | -------- | ------------------------------------------------------- |
 | stdio     | MCP      | Claude Code, local agents, batch pipelines — always on  |
 | HTTP      | MCP      | Remote agents, multi-client access (Streamable HTTP)    |
-| ACP       | ACP      | Zed / VS Code agent panel — streaming, session-oriented |
 
 All active transports share the same wiki engine and spaces. A request
 on any transport sees the same pages and state.
@@ -33,7 +32,6 @@ on any transport sees the same pages and state.
 ```
 llm-wiki serve
           [--http [:<port>]]         # enable HTTP (default port: from config)
-          [--acp]                   # enable ACP
           [--watch]                 # enable filesystem watcher
 ```
 
@@ -43,8 +41,6 @@ llm-wiki serve
 llm-wiki serve                     # stdio only
 llm-wiki serve --http              # stdio + HTTP on default port
 llm-wiki serve --http :9090        # stdio + HTTP on port 9090
-llm-wiki serve --acp               # stdio + ACP
-llm-wiki serve --http --acp        # all three
 llm-wiki serve --watch             # stdio + filesystem watcher
 llm-wiki serve --http --watch      # stdio + HTTP + watcher
 ```
@@ -80,9 +76,8 @@ wiki is used.
 7. Start heartbeat task (debug level, configurable interval)
 8. Start stdio MCP server (always)
 9. If --http: start HTTP listener (retry on bind failure)
-10. If --acp: start ACP task
-11. If --watch: start filesystem watcher task
-12. Log: "llm-wiki serve — N wikis mounted [stdio] [http :8080] [acp] [watch]"
+10. If --watch: start filesystem watcher task
+11. Log: "llm-wiki serve — N wikis mounted [stdio] [http :8080] [watch]"
 ```
 
 
@@ -107,24 +102,9 @@ others.
 | --------- | ---------------------------------------------------------------------- |
 | stdio     | Process-level — broken pipe means client disconnected, exit is correct |
 | HTTP      | Retry loop on bind failure                                             |
-| ACP       | Supervision loop with restart                                          |
 
 
 ## Transport Supervision
-
-### ACP supervision
-
-On crash, the ACP transport restarts with exponential backoff:
-
-```
-attempt 1: immediate
-attempt 2: 1s delay
-attempt 3: 2s delay
-...
-attempt N: min(2^(N-2), 30) seconds delay
-```
-
-Exits on: clean shutdown, or max restarts reached.
 
 ### HTTP retry on bind failure
 
@@ -158,7 +138,7 @@ stdout is the MCP stdio transport — logging must never write to stdout.
 
 | Level   | Usage                                                      |
 | ------- | ---------------------------------------------------------- |
-| `error` | Unrecoverable: transport crash, ACP connection lost        |
+| `error` | Unrecoverable: transport crash, connection lost            |
 | `warn`  | Recoverable: git commit failed, index rebuild failed       |
 | `info`  | Milestones: server started, HTTP listening, session created |
 | `debug` | Per-request: tool call ok, search results count, heartbeat |
@@ -199,12 +179,10 @@ reference.
 
 | Guarantee                                 | Scope     |
 | ----------------------------------------- | --------- |
-| Tool panic does not crash server          | MCP + ACP |
+| Tool panic does not crash server          | MCP       |
 | Transport crash does not affect others    | All       |
-| ACP restarts automatically                | ACP       |
 | HTTP retries port binding                  | HTTP      |
 | stdio exit on disconnect is intentional   | stdio     |
-| Max restart limit prevents infinite loops | ACP       |
 | Coordinated shutdown on ctrl_c            | All       |
 | Hot reload does not interrupt transports  | All       |
 
@@ -216,7 +194,6 @@ On ctrl_c, the engine sends a shutdown signal to all transports:
 | --------- | ----------------------------------------------------- |
 | stdio     | Stops waiting, exits cleanly                          |
 | HTTP      | Stops accepting connections, exits                    |
-| ACP       | Supervision loop checks flag, exits on next iteration |
 | Heartbeat | Stops ticking, task exits                             |
 
 "server stopped" is logged before process exit. In-flight requests
@@ -225,7 +202,6 @@ are dropped (best-effort, no grace period).
 ### Not guaranteed
 
 - **Tool timeout** — blocking tool handler is not interrupted
-- **State recovery** — ACP sessions are in-memory only, lost on restart
 - **In-flight completion** — active requests are dropped on shutdown
 
 
