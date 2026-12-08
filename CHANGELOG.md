@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Security
+
+- **`serde_json`** upgraded 1.0.154 → 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659): stack overflow on untrusted `Value` input, skipped JSON validation when deserializing `RawValue` from `Map`, and potential non-UTF-8 error message on `bool` map keys. Lockfile-only update.
+
+### Changed
+
+- **CI & Release workflows**: split CI and release pre-build checks into parallel jobs (`fmt`, `clippy`, `test` with `cargo-nextest` and doctests, `audit`, and tag/package `verify`), added least-privilege workflow permissions, enabled auto-generated release notes, and switched `cross` installation to `taiki-e/install-action` ([#215](https://github.com/geronimo-iia/llm-wiki/pull/215)).
+
+
 ## [1.2.0] - 2026-12-01
 
 ### Removed
