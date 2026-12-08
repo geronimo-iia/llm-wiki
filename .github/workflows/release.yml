@@ -5,10 +5,39 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.95"
+          components: rustfmt
+
+      - run: cargo fmt --all -- --check
+
+  clippy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.95"
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: cargo clippy --all-targets --locked -- -D warnings
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -17,28 +46,52 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.95"
-          components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
+      - uses: taiki-e/install-action@v2.90.13
+        with:
+          tool: cargo-nextest
 
-      - name: Clippy
-        run: cargo clippy -- -D warnings
+      - run: cargo nextest run --locked
+      - run: cargo test --doc --locked
 
-      - name: Test
-        run: cargo test
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
 
-      - uses: taiki-e/install-action@v2.90.7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.95"
+
+      - uses: taiki-e/install-action@v2.90.13
         with:
           tool: cargo-audit
 
-      - name: Security audit
-        run: cargo audit
+      - run: cargo audit
+
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.95"
+
+      - name: Verify tag matches package version
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          cargo_version=$(python3 -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['package']['version'])")
+          echo "Tag version: $tag_version, Cargo version: $cargo_version"
+          test "$tag_version" = "$cargo_version"
+
+      - name: Check packaging
+        run: cargo package --locked --no-verify
 
   build:
-    needs: test
+    needs: [fmt, clippy, test, audit, verify]
     strategy:
       matrix:
         include:
@@ -70,9 +123,10 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Install cross
+      - uses: taiki-e/install-action@v2.90.13
         if: matrix.use_cross
-        run: cargo install cross --locked
+        with:
+          tool: cross
 
       - name: Build
         run: |
@@ -109,14 +163,15 @@ jobs:
 
       - uses: softprops/action-gh-release@v3
         with:
-          prerelease: ${{ contains(github.ref, '-rc') }}
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref, '-') }}
           files: |
             */*.tar.gz
             */*.zip
 
   publish:
     needs: release
-    if: ${{ !contains(github.ref, '-rc') }}
+    if: ${{ !contains(github.ref, '-') }}
     runs-on: ubuntu-latest
 
     steps:
@@ -126,12 +181,16 @@ jobs:
         with:
           toolchain: "1.95"
 
+      - uses: Swatinem/rust-cache@v2
+
       - name: Publish to crates.io
-        run: cargo publish --locked --token ${{ secrets.CARGO_TOKEN }}
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_TOKEN }}
+        run: cargo publish --locked
 
   notify-tap:
     needs: release
-    if: ${{ !contains(github.ref, '-rc') }}
+    if: ${{ !contains(github.ref, '-') }}
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
