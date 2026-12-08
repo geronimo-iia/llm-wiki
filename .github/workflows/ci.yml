@@ -57,7 +57,7 @@ jobs:
         with:
           cache-on-failure: true
 
-      - uses: taiki-e/install-action@v2.90.13
+      - uses: taiki-e/install-action@v2.90.14
         with:
           tool: cargo-nextest
 
