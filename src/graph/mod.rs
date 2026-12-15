@@ -1,11 +1,11 @@
 //! Wiki concept graph — construction, caching, community detection, and rendering.
 //!
-//! - [`WikiGraph`] — the directed concept graph (nodes = pages, edges = links).
-//! - [`build_graph`] / [`build_graph_cross_wiki`] — construct from a Tantivy index.
-//! - [`WikiGraphCache`] — snapshot-aware generation cache; [`get_or_build_graph`] is the main entry point.
-//! - [`compute_communities`] — Louvain community detection.
-//! - [`render_mermaid`] / [`render_dot`] / [`render_llms`] / [`render_json`] — output renderers.
-//! - [`subgraph`] — extract a depth-limited subgraph rooted at a slug.
+//! - `WikiGraph` — the directed concept graph (nodes = pages, edges = links).
+//! - `build_graph` / `build_graph_cross_wiki` — construct from a Tantivy index.
+//! - `WikiGraphCache` — snapshot-aware generation cache; `get_or_build_graph` is the main entry point.
+//! - `compute_communities` — Louvain community detection.
+//! - `render_mermaid` / `render_dot` / `render_llms` / `render_json` — output renderers.
+//! - `subgraph` — extract a depth-limited subgraph rooted at a slug.
 
 #![allow(unreachable_pub)]
 

@@ -1,10 +1,10 @@
 //! Configuration types, loading, and persistence for llm-wiki-engine.
 //!
-//! - [`GlobalConfig`] — loaded from `~/.llm-wiki/config.toml`
-//! - [`WikiConfig`] — loaded from `<wiki-root>/wiki.toml`
-//! - [`ResolvedConfig`] — merged view for one wiki, via [`resolve`]
-//! - [`load_global`] / [`save_global`], [`load_wiki`] / [`save_wiki`] — I/O
-//! - [`set_global_config_value`] / [`get_config_value`] / [`set_wiki_config_value`] — dot-key accessors
+//! - `GlobalConfig` — loaded from `~/.llm-wiki/config.toml`
+//! - `WikiConfig` — loaded from `<wiki-root>/wiki.toml`
+//! - `ResolvedConfig` — merged view for one wiki, via `resolve`
+//! - `load_global` / `save_global`, `load_wiki` / `save_wiki` — I/O
+//! - `set_global_config_value` / `get_config_value` / `set_wiki_config_value` — dot-key accessors
 
 #![allow(unreachable_pub)]
 

@@ -38,7 +38,7 @@ pub fn search(
     // Lenient fallback: queries containing colons or field specifiers (e.g. "title:foo")
     // are rejected by the strict parser. The lenient parser silently discards invalid
     // tokens and returns the rest of the query rather than failing the search call.
-    // Pinned by: src/search.rs tests::colon_query_uses_lenient_fallback.
+    // Pinned by: src/search/mod.rs tests::parse_query_lenient_fallback_on_field_specifier.
     let parsed = query_parser
         .parse_query(query_str)
         .unwrap_or_else(|_| query_parser.parse_query_lenient(query_str).0);

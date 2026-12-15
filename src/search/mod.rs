@@ -1,9 +1,9 @@
 //! Search and list operations over a Tantivy index.
 //!
-//! - [`search`] — BM25 full-text search against a single wiki index.
-//! - [`search_all`] — cross-wiki search, merges and re-ranks results.
-//! - [`list`] — paginated page listing with sort and filter.
-//! - [`render_search_llms`] / [`render_list_llms`] — LLM-optimized markdown renderers.
+//! - `search` — BM25 full-text search against a single wiki index.
+//! - `search_all` — cross-wiki search, merges and re-ranks results.
+//! - `list` — paginated page listing with sort and filter.
+//! - `render_search_llms` / `render_list_llms` — LLM-optimized markdown renderers.
 
 #![allow(unreachable_pub)]
 
