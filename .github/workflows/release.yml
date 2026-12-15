@@ -128,7 +128,7 @@ jobs:
             targets: aarch64-unknown-linux-gnu
             use_cross: true
           - name: apple-darwin
-            os: macos-latest
+            os: macos-15-intel
             targets: aarch64-apple-darwin,x86_64-apple-darwin
             use_cross: false
           - name: x86_64-pc-windows-msvc
@@ -177,6 +177,10 @@ jobs:
         run: |
           IFS=',' read -ra TARGETS <<< "${{ matrix.targets }}"
           for target in "${TARGETS[@]}"; do
+            if [ "$target" = "aarch64-apple-darwin" ] && [ "${{ runner.arch }}" != "ARM64" ]; then
+              echo "Skipping smoke test for $target on ${{ runner.arch }}"
+              continue
+            fi
             if [ "${{ matrix.os }}" = "windows-latest" ]; then
               ./target/"$target"/release/llm-wiki.exe --version
             else
