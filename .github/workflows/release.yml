@@ -105,9 +105,10 @@ jobs:
       - name: Verify tag matches package version
         run: |
           tag_version="${GITHUB_REF_NAME#v}"
+          tag_base="${tag_version%%-*}"
           cargo_version=$(python3 -c "import tomllib; print(tomllib.load(open('Cargo.toml', 'rb'))['package']['version'])")
-          echo "Tag version: $tag_version, Cargo version: $cargo_version"
-          test "$tag_version" = "$cargo_version"
+          echo "Tag version: $tag_version (base: $tag_base), Cargo version: $cargo_version"
+          test "$tag_version" = "$cargo_version" || { echo "$tag_version" | grep -q '-' && test "$tag_base" = "$cargo_version"; }
 
       - name: Verify crates.io package
         run: cargo package --locked
@@ -118,20 +119,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
+          - name: x86_64-unknown-linux-gnu
+            os: ubuntu-latest
+            targets: x86_64-unknown-linux-gnu
             use_cross: false
-          - os: ubuntu-latest
-            target: aarch64-unknown-linux-gnu
+          - name: aarch64-unknown-linux-gnu
+            os: ubuntu-latest
+            targets: aarch64-unknown-linux-gnu
             use_cross: true
-          - os: macos-latest
-            target: x86_64-apple-darwin
+          - name: apple-darwin
+            os: macos-latest
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
             use_cross: false
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            use_cross: false
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
+          - name: x86_64-pc-windows-msvc
+            os: windows-latest
+            targets: x86_64-pc-windows-msvc
             use_cross: false
 
     runs-on: ${{ matrix.os }}
@@ -146,7 +148,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.95"
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.targets }}
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -160,36 +162,49 @@ jobs:
       - name: Build
         shell: bash
         run: |
-          if [ "${{ matrix.use_cross }}" = "true" ]; then
-            cross build --release --locked --target ${{ matrix.target }}
-          else
-            cargo build --release --locked --target ${{ matrix.target }}
-          fi
+          IFS=',' read -ra TARGETS <<< "${{ matrix.targets }}"
+          for target in "${TARGETS[@]}"; do
+            if [ "${{ matrix.use_cross }}" = "true" ]; then
+              cross build --release --locked --target "$target"
+            else
+              cargo build --release --locked --target "$target"
+            fi
+          done
 
       - name: Smoke test native binary
         if: ${{ !matrix.use_cross }}
         shell: bash
         run: |
-          if [ "${{ matrix.os }}" = "windows-latest" ]; then
-            ./target/${{ matrix.target }}/release/llm-wiki.exe --version
-          else
-            ./target/${{ matrix.target }}/release/llm-wiki --version
-          fi
+          IFS=',' read -ra TARGETS <<< "${{ matrix.targets }}"
+          for target in "${TARGETS[@]}"; do
+            if [ "${{ matrix.os }}" = "windows-latest" ]; then
+              ./target/"$target"/release/llm-wiki.exe --version
+            else
+              ./target/"$target"/release/llm-wiki --version
+            fi
+          done
 
       - name: Package
         shell: bash
         run: |
-          cd target/${{ matrix.target }}/release
-          if [ "${{ matrix.os }}" = "windows-latest" ]; then
-            7z a ../../../${{ matrix.target }}.zip llm-wiki.exe
-          else
-            tar czf ../../../${{ matrix.target }}.tar.gz llm-wiki
-          fi
+          IFS=',' read -ra TARGETS <<< "${{ matrix.targets }}"
+          for target in "${TARGETS[@]}"; do
+            (
+              cd "target/$target/release"
+              if [ "${{ matrix.os }}" = "windows-latest" ]; then
+                7z a "../../../${target}.zip" llm-wiki.exe
+              else
+                tar czf "../../../${target}.tar.gz" llm-wiki
+              fi
+            )
+          done
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.target }}
-          path: ${{ matrix.target }}.*
+          name: ${{ matrix.name }}
+          path: |
+            *.tar.gz
+            *.zip
 
   integration-release:
     needs: build
