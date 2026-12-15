@@ -64,7 +64,7 @@ petgraph   = "0.8"
 petgraph-live = { version = "0.5.0", features = ["snapshot-lz4", "snapshot-zstd"] }
 
 # Filesystem traversal
-walkdir    = "2"
+walkdir    = "3"
 globset    = "0.4"
 
 # Date/time
