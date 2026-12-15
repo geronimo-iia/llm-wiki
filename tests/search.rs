@@ -1472,3 +1472,314 @@ fn search_tags_nonexistent_or_returns_empty() {
         "OR-mode with nonexistent tag must not match all docs"
     );
 }
+
+#[test]
+fn list_min_confidence_pagination_and_total() {
+    let dir = tempfile::tempdir().unwrap();
+    let wiki_root = setup_repo(dir.path());
+    // Low-confidence slugs sort before high-confidence slugs so post-filtering
+    // would fill the first page window with low-confidence hits and inflate total.
+    for i in 1..=3 {
+        write_page(
+            &wiki_root,
+            &format!("concepts/a-low-{i}.md"),
+            &confidence_page(&format!("Low {i}"), 0.2),
+        );
+    }
+    for i in 1..=2 {
+        write_page(
+            &wiki_root,
+            &format!("concepts/z-high-{i}.md"),
+            &confidence_page(&format!("High {i}"), 0.8),
+        );
+    }
+
+    let mgr = build_index(dir.path(), &wiki_root);
+    let is = schema();
+    let opts = ListOptions {
+        min_confidence: Some(0.5),
+        page: 1,
+        page_size: 2,
+        ..Default::default()
+    };
+    let result = list(&opts, &mgr.searcher().unwrap(), "test", &is).unwrap();
+    assert_eq!(result.total, 2, "total must reflect min_confidence filter");
+    assert_eq!(
+        result.pages.len(),
+        2,
+        "page 1 must be filled with matching pages, not truncated by post-filtering"
+    );
+    let slugs: Vec<&str> = result.pages.iter().map(|p| p.slug.as_ref()).collect();
+    assert_eq!(slugs, vec!["concepts/z-high-1", "concepts/z-high-2"]);
+
+    let page2 = list(
+        &ListOptions {
+            min_confidence: Some(0.5),
+            page: 2,
+            page_size: 2,
+            ..Default::default()
+        },
+        &mgr.searcher().unwrap(),
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(page2.total, 2);
+    assert!(page2.pages.is_empty());
+}
+
+#[test]
+fn search_min_confidence_respects_top_k() {
+    let dir = tempfile::tempdir().unwrap();
+    let wiki_root = setup_repo(dir.path());
+    // Make the low-confidence page the top BM25 hit even after status*confidence weighting.
+    write_page(
+        &wiki_root,
+        "concepts/top-low.md",
+        "---\ntitle: \"Quantum Quantum Quantum\"\nsummary: \"quantum\"\nstatus: active\ntype: concept\nconfidence: 0.1\n---\nquantum quantum quantum quantum quantum\n",
+    );
+    let filler = "unrelated ".repeat(200);
+    for name in ["high-1", "high-2"] {
+        write_page(
+            &wiki_root,
+            &format!("concepts/{name}.md"),
+            &format!(
+                "---\ntitle: \"Notes\"\nsummary: \"s\"\nstatus: archived\ntype: concept\nconfidence: 0.9\n---\n{filler} quantum\n"
+            ),
+        );
+    }
+
+    let mgr = build_index(dir.path(), &wiki_root);
+    let is = schema();
+    let searcher = mgr.searcher().unwrap();
+
+    // Confirm top-low is #1 without min_confidence (would consume a top_k slot under post-filtering).
+    let unfiltered = search(
+        "quantum",
+        &SearchOptions {
+            top_k: 2,
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(unfiltered.results[0].slug.as_ref(), "concepts/top-low");
+
+    let filtered = search(
+        "quantum",
+        &SearchOptions {
+            top_k: 2,
+            min_confidence: Some(0.5),
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(filtered.results.len(), 2);
+    let slugs: Vec<&str> = filtered.results.iter().map(|r| r.slug.as_ref()).collect();
+    assert!(slugs.contains(&"concepts/high-1"));
+    assert!(slugs.contains(&"concepts/high-2"));
+    assert!(!slugs.contains(&"concepts/top-low"));
+}
+
+#[test]
+fn list_and_search_min_confidence_facets_exclude_filtered() {
+    let dir = tempfile::tempdir().unwrap();
+    let wiki_root = setup_repo(dir.path());
+    write_page(
+        &wiki_root,
+        "concepts/active-high.md",
+        "---\ntitle: \"Active High\"\nstatus: active\ntype: concept\nconfidence: 0.9\ntags:\n  - rust\n  - shared\n---\nfacetneedle\n",
+    );
+    write_page(
+        &wiki_root,
+        "concepts/draft-low.md",
+        "---\ntitle: \"Draft Low\"\nstatus: draft\ntype: concept\nconfidence: 0.2\ntags:\n  - python\n  - shared\n---\nfacetneedle\n",
+    );
+    write_page(
+        &wiki_root,
+        "concepts/active-absent.md",
+        "---\ntitle: \"Active Absent\"\nstatus: active\ntype: concept\ntags:\n  - go\n---\nfacetneedle\n",
+    );
+
+    let mgr = build_index(dir.path(), &wiki_root);
+    let is = schema();
+    let searcher = mgr.searcher().unwrap();
+
+    let listed = list(
+        &ListOptions {
+            min_confidence: Some(0.5),
+            facets_top_tags: 10,
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(listed.total, 2);
+    assert_eq!(listed.facets.status.get("active").copied(), Some(2));
+    assert_eq!(listed.facets.status.get("draft").copied(), None);
+    assert_eq!(listed.facets.tags.get("rust").copied(), Some(1));
+    assert_eq!(listed.facets.tags.get("shared").copied(), Some(1));
+    assert_eq!(listed.facets.tags.get("go").copied(), Some(1));
+    assert_eq!(listed.facets.tags.get("python").copied(), None);
+
+    let searched = search(
+        "facetneedle",
+        &SearchOptions {
+            min_confidence: Some(0.5),
+            facets_top_tags: 10,
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(searched.results.len(), 2);
+    assert_eq!(searched.facets.status.get("active").copied(), Some(2));
+    assert_eq!(searched.facets.status.get("draft").copied(), None);
+    assert_eq!(searched.facets.tags.get("rust").copied(), Some(1));
+    assert_eq!(searched.facets.tags.get("shared").copied(), Some(1));
+    assert_eq!(searched.facets.tags.get("go").copied(), Some(1));
+    assert_eq!(searched.facets.tags.get("python").copied(), None);
+}
+
+#[test]
+fn min_confidence_one_still_passes_absent_confidence() {
+    let dir = tempfile::tempdir().unwrap();
+    let wiki_root = setup_repo(dir.path());
+    write_page(
+        &wiki_root,
+        "concepts/absent.md",
+        "---\ntitle: \"Absent\"\nstatus: active\ntype: concept\n---\nexactone\n",
+    );
+    write_page(
+        &wiki_root,
+        "concepts/full.md",
+        "---\ntitle: \"Full\"\nstatus: active\ntype: concept\nconfidence: 1.0\n---\nexactone\n",
+    );
+    write_page(
+        &wiki_root,
+        "concepts/below.md",
+        "---\ntitle: \"Below\"\nstatus: active\ntype: concept\nconfidence: 0.9\n---\nexactone\n",
+    );
+
+    let mgr = build_index(dir.path(), &wiki_root);
+    let is = schema();
+    let searcher = mgr.searcher().unwrap();
+
+    let listed = list(
+        &ListOptions {
+            min_confidence: Some(1.0),
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(listed.total, 2);
+    let list_slugs: Vec<&str> = listed.pages.iter().map(|p| p.slug.as_ref()).collect();
+    assert_eq!(list_slugs, vec!["concepts/absent", "concepts/full"]);
+
+    let searched = search(
+        "exactone",
+        &SearchOptions {
+            min_confidence: Some(1.0),
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    let search_slugs: Vec<&str> = searched.results.iter().map(|r| r.slug.as_ref()).collect();
+    assert_eq!(search_slugs.len(), 2);
+    assert!(search_slugs.contains(&"concepts/absent"));
+    assert!(search_slugs.contains(&"concepts/full"));
+}
+
+#[test]
+fn min_confidence_f32_f64_boundary_precision() {
+    let dir = tempfile::tempdir().unwrap();
+    let wiki_root = setup_repo(dir.path());
+    write_page(
+        &wiki_root,
+        "concepts/p3.md",
+        "---\ntitle: \"P3\"\nstatus: active\ntype: concept\nconfidence: 0.3\n---\nprecisiontest\n",
+    );
+    write_page(
+        &wiki_root,
+        "concepts/p4.md",
+        "---\ntitle: \"P4\"\nstatus: active\ntype: concept\nconfidence: 0.4\n---\nprecisiontest\n",
+    );
+    write_page(
+        &wiki_root,
+        "concepts/p7.md",
+        "---\ntitle: \"P7\"\nstatus: active\ntype: concept\nconfidence: 0.7\n---\nprecisiontest\n",
+    );
+
+    let mgr = build_index(dir.path(), &wiki_root);
+    let is = schema();
+    let searcher = mgr.searcher().unwrap();
+
+    let at_04 = list(
+        &ListOptions {
+            min_confidence: Some(0.4),
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(at_04.total, 2);
+    let slugs_04: Vec<&str> = at_04.pages.iter().map(|p| p.slug.as_ref()).collect();
+    assert_eq!(slugs_04, vec!["concepts/p4", "concepts/p7"]);
+
+    // 0.7_f32 as f64 < 0.7_f64; exact threshold must still include confidence: 0.7.
+    let at_07_list = list(
+        &ListOptions {
+            min_confidence: Some(0.7),
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(at_07_list.total, 1);
+    assert_eq!(at_07_list.pages[0].slug.as_ref(), "concepts/p7");
+
+    let at_07_search = search(
+        "precisiontest",
+        &SearchOptions {
+            min_confidence: Some(0.7),
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(at_07_search.results.len(), 1);
+    assert_eq!(at_07_search.results[0].slug.as_ref(), "concepts/p7");
+
+    let above_07 = list(
+        &ListOptions {
+            min_confidence: Some(0.71),
+            ..Default::default()
+        },
+        &searcher,
+        "test",
+        &is,
+    )
+    .unwrap();
+    assert_eq!(above_07.total, 0);
+}

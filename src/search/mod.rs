@@ -8,6 +8,7 @@
 #![allow(unreachable_pub)]
 
 mod facets;
+mod filters;
 mod fn_search;
 mod list;
 mod options;

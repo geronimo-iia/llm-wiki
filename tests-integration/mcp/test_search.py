@@ -149,12 +149,45 @@ async def test_list_min_confidence(mutable_mcp_env):
     await _add_page(mutable_mcp_env, "concepts/high-conf", "High Conf", [], confidence=0.9)
     await _add_page(mutable_mcp_env, "concepts/low-conf", "Low Conf", [], confidence=0.2)
 
+    unfiltered = await mutable_mcp_env.json("wiki_list", {"page_size": 100, "format": "json"})
     data = await mutable_mcp_env.json(
-        "wiki_list", {"min_confidence": 0.5, "format": "json"}
+        "wiki_list", {"min_confidence": 0.5, "page_size": 100, "format": "json"}
     )
     slugs = [p["slug"] for p in data["pages"]]
     assert "concepts/high-conf" in slugs
     assert "concepts/low-conf" not in slugs
+    expected_total = sum(1 for p in unfiltered["pages"] if p["confidence"] >= 0.5)
+    assert data["total"] == len(data["pages"]) == expected_total
+
+
+async def test_list_min_confidence_pagination_and_facets(mutable_mcp_env):
+    await mutable_mcp_env.rebuild()
+    before_filtered = await mutable_mcp_env.json(
+        "wiki_list", {"type": "concept", "min_confidence": 0.5, "page_size": 100, "format": "json"}
+    )
+    await _add_page(
+        mutable_mcp_env, "concepts/a-low-pag-1", "A Low Pag 1", ["conf-excluded"], confidence=0.1, status="draft"
+    )
+    await _add_page(
+        mutable_mcp_env, "concepts/a-low-pag-2", "A Low Pag 2", ["conf-excluded"], confidence=0.2, status="draft"
+    )
+    await _add_page(
+        mutable_mcp_env, "concepts/b-high-pag-1", "B High Pag 1", ["conf-kept"], confidence=0.8
+    )
+
+    data = await mutable_mcp_env.json(
+        "wiki_list",
+        {"type": "concept", "min_confidence": 0.5, "page": 1, "page_size": 2, "format": "json"},
+    )
+    all_filtered = await mutable_mcp_env.json(
+        "wiki_list", {"type": "concept", "min_confidence": 0.5, "page_size": 100, "format": "json"}
+    )
+    assert data["total"] == before_filtered["total"] + 1
+    assert all_filtered["total"] == len(all_filtered["pages"]) == data["total"]
+    assert len(data["pages"]) == 2
+    assert "conf-excluded" not in data["facets"]["tags"]
+    assert data["facets"]["tags"].get("conf-kept") == 1
+    assert data["facets"]["status"].get("draft", 0) == before_filtered["facets"]["status"].get("draft", 0)
 
 
 async def test_list_confidence_absent_passes(mutable_mcp_env):
@@ -236,3 +269,44 @@ async def test_search_min_confidence(mutable_mcp_env):
     slugs = [r["slug"] for r in data["results"]]
     assert "concepts/search-high-conf" in slugs
     assert "concepts/search-low-conf" not in slugs
+
+
+async def test_search_min_confidence_top_k_and_facets(mutable_mcp_env):
+    await mutable_mcp_env.rebuild()
+    await _add_page(
+        mutable_mcp_env,
+        "concepts/search-topk-low",
+        "Topkneedle Topkneedle Topkneedle",
+        ["topk-excluded"],
+        confidence=0.1,
+        status="draft",
+    )
+    await _add_page(
+        mutable_mcp_env,
+        "concepts/search-topk-high-1",
+        "Topkneedle High 1",
+        ["topk-kept"],
+        confidence=0.9,
+        status="active",
+    )
+    await _add_page(
+        mutable_mcp_env,
+        "concepts/search-topk-high-2",
+        "Topkneedle High 2",
+        ["topk-kept"],
+        confidence=0.9,
+        status="active",
+    )
+
+    data = await mutable_mcp_env.json(
+        "wiki_search",
+        {"query": "topkneedle", "min_confidence": 0.5, "top_k": 2, "format": "json"},
+    )
+    slugs = [r["slug"] for r in data["results"]]
+    assert len(slugs) == 2
+    assert "concepts/search-topk-high-1" in slugs
+    assert "concepts/search-topk-high-2" in slugs
+    assert "concepts/search-topk-low" not in slugs
+    assert "topk-excluded" not in data["facets"]["tags"]
+    assert data["facets"]["tags"].get("topk-kept") == 2
+    assert "draft" not in data["facets"]["status"]

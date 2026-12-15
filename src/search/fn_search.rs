@@ -10,7 +10,8 @@ use tantivy::{
 use crate::index_schema::IndexSchema;
 
 use super::facets::{KeywordFacetCollector, collect_facets};
-use super::options::{SearchOptions, TagsMode};
+use super::filters::append_filter_clauses;
+use super::options::SearchOptions;
 use super::types::{FacetCounts, PageRef, SearchResult};
 
 // ── search ────────────────────────────────────────────────────────────────────
@@ -43,10 +44,7 @@ pub fn search(
         .parse_query(query_str)
         .unwrap_or_else(|_| query_parser.parse_query_lenient(query_str).0);
 
-    let f_status = is.field("status");
-    let f_tags = is.field("tags");
-
-    // Build the filtered query (with type, status, tags filters)
+    // Build the filtered query (with type, status, tags, min_confidence filters)
     let final_query: Box<dyn tantivy::query::Query> = {
         let mut clauses: Vec<(Occur, Box<dyn tantivy::query::Query>)> = Vec::new();
         clauses.push((Occur::Must, parsed));
@@ -61,55 +59,15 @@ pub fn search(
             ));
         }
 
-        if let Some(ref type_filter) = options.r#type {
-            clauses.push((
-                Occur::Must,
-                Box::new(TermQuery::new(
-                    Term::from_field_text(f_type, type_filter),
-                    IndexRecordOption::Basic,
-                )),
-            ));
-        }
-
-        if let Some(ref status_filter) = options.status {
-            clauses.push((
-                Occur::Must,
-                Box::new(TermQuery::new(
-                    Term::from_field_text(f_status, status_filter),
-                    IndexRecordOption::Basic,
-                )),
-            ));
-        }
-
-        if !options.tags.is_empty() {
-            match options.tags_mode {
-                TagsMode::And => {
-                    for tag in &options.tags {
-                        clauses.push((
-                            Occur::Must,
-                            Box::new(TermQuery::new(
-                                Term::from_field_text(f_tags, tag),
-                                IndexRecordOption::Basic,
-                            )),
-                        ));
-                    }
-                }
-                TagsMode::Or => {
-                    let or_clauses: Vec<(Occur, Box<dyn tantivy::query::Query>)> = options
-                        .tags
-                        .iter()
-                        .map(|tag| {
-                            let q: Box<dyn tantivy::query::Query> = Box::new(TermQuery::new(
-                                Term::from_field_text(f_tags, tag),
-                                IndexRecordOption::Basic,
-                            ));
-                            (Occur::Should, q)
-                        })
-                        .collect();
-                    clauses.push((Occur::Must, Box::new(BooleanQuery::new(or_clauses))));
-                }
-            }
-        }
+        append_filter_clauses(
+            &mut clauses,
+            is,
+            options.r#type.as_deref(),
+            options.status.as_deref(),
+            &options.tags,
+            options.tags_mode,
+            options.min_confidence,
+        );
 
         Box::new(BooleanQuery::new(clauses))
     };
@@ -215,10 +173,6 @@ pub fn search(
             excerpt,
             summary,
         });
-    }
-
-    if let Some(min_conf) = options.min_confidence {
-        results.retain(|r| r.confidence as f64 >= min_conf);
     }
 
     // Facets: type is unfiltered, status and tags are filtered
