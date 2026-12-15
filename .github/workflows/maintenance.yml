@@ -1,0 +1,45 @@
+name: Maintenance
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.95"
+
+      - uses: taiki-e/install-action@v2.90.19
+        with:
+          tool: cargo-audit
+
+      - name: Security audit
+        run: cargo audit
+
+  outdated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.95"
+
+      - uses: taiki-e/install-action@v2.90.19
+        with:
+          tool: cargo-outdated
+
+      - name: Check outdated dependencies
+        run: cargo outdated --root-deps-only --exit-code 0

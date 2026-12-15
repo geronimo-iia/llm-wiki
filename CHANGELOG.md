@@ -8,12 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Weekly maintenance workflow** (`.github/workflows/maintenance.yml`): scheduled Monday `cargo audit` and `cargo outdated` checks with manual `workflow_dispatch`.
+
 ### Security
 
 - **`serde_json`** upgraded 1.0.154 → 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659): stack overflow on untrusted `Value` input, skipped JSON validation when deserializing `RawValue` from `Map`, and potential non-UTF-8 error message on `bool` map keys. Lockfile-only update.
 
 ### Changed
 
+- **CI, Integration & Release workflows**: restricted `Swatinem/rust-cache` saves to `main` (read-only on PRs/tags, removed from `publish`), added `cargo build --examples --locked` and `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked` checks, enabled `CARGO_PROFILE_TEST_DEBUG=line-tables-only` with `free-disk-space`, aligned triggers with `release/**` branches, and moved `cargo outdated` out of PR CI into `maintenance.yml`.
+- **Release dual-path pipeline** (`.github/workflows/release.yml`): switched `verify` to full `cargo package --locked`, added native binary `--version` smoke tests and `integration-release` (`tests-integration` against the Linux release binary), attached `SHA256SUMS.txt` to GitHub releases, and ordered `notify-tap` after `[release, publish]` with the tag payload.
+- **`AGENTS.md`**: updated local verification commands, hard boundaries, codebase map, and doc pointers.
 - **CI & Release workflows**: split CI and release pre-build checks into parallel jobs (`fmt`, `clippy`, `test` with `cargo-nextest` and doctests, `audit`, and tag/package `verify`), added least-privilege workflow permissions, enabled auto-generated release notes, and switched `cross` installation to `taiki-e/install-action` ([#215](https://github.com/geronimo-iia/llm-wiki/pull/215)).
 
 

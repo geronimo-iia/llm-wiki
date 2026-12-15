@@ -2,7 +2,7 @@ name: Integration Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
     paths:
       - "src/**"
       - "tests-integration/**"
@@ -10,7 +10,7 @@ on:
       - "Cargo.lock"
       - ".github/workflows/integration.yml"
   pull_request:
-    branches: [main]
+    branches: [main, 'release/**']
     paths:
       - "src/**"
       - "tests-integration/**"
@@ -44,6 +44,8 @@ jobs:
           toolchain: "1.95"
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build
         run: cargo build --locked
