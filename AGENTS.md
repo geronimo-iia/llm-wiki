@@ -1,76 +1,67 @@
 ---
 title: "Agent Context"
-summary: "Orientation for AI agents and contributors working on llm-wiki."
-last_updated: "2026-08-28"
+summary: "Orientation, invariants, and verification rules for AI agents and contributors working on llm-wiki."
+last_updated: "2026-12-15"
 ---
 
 # Agent Context
 
-Quick orientation for AI agents starting a fresh session. Not a spec — read
-`docs/implementation/` for deep dives, `docs/guides/release.md` for release process.
+Git-backed wiki engine (`llm_wiki_engine` library + `llm-wiki` CLI/MCP binary; Rust `1.95`, Edition `2024`).
+Not a spec — read `docs/specifications/` for contracts, `docs/implementation/` for deep dives, `docs/invariants.md` for invariants, and `docs/guides/release.md` for releases.
+
+## Verify before finishing
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo nextest run --locked          # or: cargo test --locked
+cargo test --doc --locked
+cargo build --examples --locked
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
+```
+
+When touching `src/cli.rs`, `src/main.rs`, `src/mcp/`, `src/server.rs`, `src/ops/`, or `tests-integration/`:
+
+```bash
+make validate-py                    # full Python CLI + MCP suites (or validate-py-engine / validate-py-mcp)
+```
+
+## Hard boundaries
+
+- **Zero LLM calls or dependencies:** Never add an LLM client crate or make LLM API calls. External LLMs drive `llm-wiki` via CLI or MCP.
+- **`ops::*` is the single source of truth:** Both CLI (`src/main.rs`) and MCP (`src/mcp/handlers.rs`) are thin wrappers over `src/ops/`. Side effects (graph cache refresh, logging, commits) belong in `ops::*` — never call `graph_cache.rebuild()` or duplicate side effects in callers.
+- **Dual publication path (`lib` + `bin`):** `src/lib.rs` enforces `#![warn(unreachable_pub)]` and docs.rs requires zero `cargo doc` warnings. Keep `Cargo.lock` committed and use `--locked`; preserve the `rmcp >= 3.5.1` floor in `Cargo.toml`.
+- **Cross-platform (Windows CI):** Gate Unix APIs with `#[cfg(unix)]`, fall back `HOME` → `USERPROFILE`, use `Path::ends_with` instead of string suffix checks, `canonicalize()` both sides in path assertions, and pass `encoding="utf-8"` in Python test file/subprocess I/O (see `docs/guides/ci-cd.md#cross-platform-test-hygiene`).
 
 ## Codebase map
 
 | Path | Purpose |
 |---|---|
-| `src/engine.rs` | `WikiEngine` + `EngineState` + `SpaceContext`; `mount_space` wires everything at startup |
-| `src/graph.rs` | `WikiGraphCache` enum, `get_or_build_graph`, community helpers |
-| `src/ops/` | One file per user-facing operation; called by both CLI (`main.rs`) and MCP (`handlers.rs`) |
-| `src/mcp/handlers.rs` | MCP tool dispatch; thin wrappers over `ops::*` |
-| `src/main.rs` | CLI dispatch; thin wrappers over `ops::*` |
-| `src/index_manager.rs` | Tantivy index lifecycle; `last_commit()`, `generation()`, `reload_reader()` |
-| `tests/` | Rust integration tests (`cargo test`) |
-| `tests-integration/` | Python end-to-end suite (`make -C tests-integration test-engine`) |
+| `src/lib.rs` | Public library surface (`llm_wiki_engine`); see `examples/embed.rs` |
+| `src/engine.rs` | `WikiEngine`, `EngineState`, `SpaceContext`; space mounting at startup |
+| `src/ops/` | One module per user-facing operation; shared by CLI and MCP |
+| `src/cli.rs`, `src/main.rs` | Clap CLI definitions and thin dispatch to `ops::*` |
+| `src/mcp/{tools,handlers}.rs`, `src/server.rs` | `rmcp` tool schemas, dispatch to `ops::*`, stdio/HTTP (`axum`) servers |
+| `src/index_manager.rs`, `src/search.rs` | Tantivy index lifecycle (`last_commit()`, `generation()`, `reload_reader()`) and BM25 search |
+| `src/graph.rs` | `WikiGraphCache`, `get_or_build_graph`, community helpers |
+| `src/config.rs`, `src/spaces.rs`, `src/type_registry.rs`, `src/watch.rs` | Config, space registry, schema compilation, filesystem auto-ingest watcher |
+| `tests/` | Rust integration tests (`cargo test` / `cargo nextest run`) |
+| `tests-integration/` | Python end-to-end suites (`engine/` CLI, `mcp/` stdio via `uv` + `pytest`) |
 
-## Key types
+## Key runtime invariants
 
-- `WikiEngine` — holds `pub(crate) state: Arc<RwLock<EngineState>>`; cheap to clone, share across tasks. External callers use `with_state(|s| ...)` to read; integration tests use `state_for_test()` (`#[doc(hidden)] pub`). Internal lib code accesses `self.state` directly.
-- `SpaceContext` — all runtime state for one mounted wiki; lives inside `EngineState.spaces`
-- `WikiGraphCache` — `NoSnapshot(GenerationCache<WikiGraph>)` or `WithSnapshot(GraphState<WikiGraph>)`
-- `SpaceIndexManager` — tantivy index lifecycle; `last_commit()` reads `state.toml`
-
-## CLI vs MCP lifetime
-
-CLI is **short-lived** (fresh process per invocation). MCP server is **long-lived**
-(generation counter accumulates). Design decisions that depend on process lifetime
-must account for both. See `docs/invariants.md`.
-
-## ops layer is the single source of truth
-
-Both `main.rs` and `handlers.rs` call `ops::*`. Side effects (graph cache refresh,
-logging) belong in `ops::*`, not in the callers. Never add `graph_cache.rebuild()`
-in `main.rs` or `handlers.rs` — `ops::index_rebuild` owns it.
-
-## Graph snapshot key
-
-`WithSnapshot` uses `index_manager.last_commit()` as the snapshot key — the git HEAD
-SHA written to `state.toml` at each index rebuild. It is stable across process restarts
-and changes on every `index rebuild`. Do **not** use `generation()` as a snapshot key —
-it resets to 0 on every process start. See `docs/invariants.md#snapshot-key-stability`.
+- **`WikiEngine` state access:** Holds `pub(crate) state: Arc<RwLock<EngineState>>` (cheap to clone). External callers use `with_state(|s| ...)`; integration tests use `#[doc(hidden)] pub fn state_for_test()`.
+- **CLI vs. MCP process lifetime:** CLI is **short-lived** (fresh process per command); MCP server is **long-lived** (`generation()` accumulates). Design state/cache logic for both (see `docs/invariants.md`).
+- **Graph snapshot key stability:** `WikiGraphCache::WithSnapshot` keys snapshots by `index_manager.last_commit()` (HEAD SHA in `state.toml`), never by `generation()` (which resets to `0` on restart; see `docs/invariants.md#snapshot-key-stability`).
 
 ## Test patterns
 
-- **Three-engine pattern** (snapshot regression): drop and recreate `WikiEngine::build`
-  against the same tmpdir to simulate separate process lifetimes
-- **CLI binary tests**: `Command::new(env!("CARGO_BIN_EXE_llm-wiki"))` — see `tests/cli.rs`
-- **ops tests**: `tests/ops/helpers.rs::setup_wiki` — 2 pages, git committed, config returned
-- **Snapshot tests**: set `graph.snapshot = false` in test config to avoid `.snap.lz4` files
-  in tmpdir; or use a real tmpdir and let rotation prune them
+- **Three-engine pattern:** Drop and recreate `WikiEngine::build` against the same tmpdir to test cross-process snapshot behavior.
+- **CLI binary tests:** `Command::new(env!("CARGO_BIN_EXE_llm-wiki"))` (see `tests/cli.rs`).
+- **ops test fixture:** `tests/ops/helpers.rs::setup_wiki` (2 committed pages + config).
+- **Snapshot isolation:** Set `graph.snapshot = false` in test config to avoid `.snap.lz4` files unless testing snapshots directly.
 
-## CI
+## Further references
 
-| Workflow | Trigger | What it runs |
-|---|---|---|
-| `ci.yml` | push to `main`, `feat/*`, `dev/*`; PR to `main` | `cargo fmt`, `cargo clippy`, `cargo test` |
-| `integration.yml` | push/PR to `main`; manual dispatch | Python suite in `tests-integration/` |
-| `release.yml` | tag `v*` | cross-compile 5 targets, GitHub release, crates.io publish |
-
-`fix/*` branches: CI runs only when the PR opens against `main`, not on push.
-
-## Release checklist
-
-See `docs/guides/release.md`. Short version:
-1. `cargo test` + `cargo fmt --check` + `cargo clippy` + `cargo build --release --locked`
-2. `cargo doc --no-deps` zero warnings
-3. CHANGELOG `[Unreleased]` → `[x.y.z] — YYYY-MM-DD`
-4. Bump `Cargo.toml` version, commit, tag `vx.y.z`, push tag
+- Conventions & patterns: `docs/implementation/rust.md`, `docs/implementation/lock-patterns.md`, `docs/implementation/mcp-tool-pattern.md`
+- CI & release workflows: `.github/workflows/` and `docs/guides/release.md` (`make pre-release` locally)

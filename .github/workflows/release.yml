@@ -35,21 +35,39 @@ jobs:
           components: clippy
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
 
-      - run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Check examples
+        run: cargo build --examples --locked
+
+      - name: Rustdoc
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+        run: cargo doc --no-deps --locked
 
   test:
     runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_TEST_DEBUG: "line-tables-only"
     steps:
       - uses: actions/checkout@v7
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.95"
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
 
-      - uses: taiki-e/install-action@v2.90.14
+      - uses: taiki-e/install-action@v2.90.19
         with:
           tool: cargo-nextest
 
@@ -65,7 +83,7 @@ jobs:
         with:
           toolchain: "1.95"
 
-      - uses: taiki-e/install-action@v2.90.14
+      - uses: taiki-e/install-action@v2.90.19
         with:
           tool: cargo-audit
 
@@ -80,6 +98,10 @@ jobs:
         with:
           toolchain: "1.95"
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+
       - name: Verify tag matches package version
         run: |
           tag_version="${GITHUB_REF_NAME#v}"
@@ -87,12 +109,13 @@ jobs:
           echo "Tag version: $tag_version, Cargo version: $cargo_version"
           test "$tag_version" = "$cargo_version"
 
-      - name: Check packaging
-        run: cargo package --locked --no-verify
+      - name: Verify crates.io package
+        run: cargo package --locked
 
   build:
     needs: [fmt, clippy, test, audit, verify]
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
@@ -116,26 +139,42 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Free disk space
+        if: matrix.os == 'ubuntu-latest'
+        uses: jlumbroso/free-disk-space@main
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: "1.95"
           targets: ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
 
-      - uses: taiki-e/install-action@v2.90.14
+      - uses: taiki-e/install-action@v2.90.19
         if: matrix.use_cross
         with:
           tool: cross
 
       - name: Build
+        shell: bash
         run: |
           if [ "${{ matrix.use_cross }}" = "true" ]; then
             cross build --release --locked --target ${{ matrix.target }}
           else
             cargo build --release --locked --target ${{ matrix.target }}
           fi
+
+      - name: Smoke test native binary
+        if: ${{ !matrix.use_cross }}
         shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            ./target/${{ matrix.target }}/release/llm-wiki.exe --version
+          else
+            ./target/${{ matrix.target }}/release/llm-wiki --version
+          fi
 
       - name: Package
         shell: bash
@@ -152,22 +191,58 @@ jobs:
           name: ${{ matrix.target }}
           path: ${{ matrix.target }}.*
 
-  release:
+  integration-release:
     needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: x86_64-unknown-linux-gnu
+          path: dist
+
+      - name: Unpack release binary
+        run: |
+          tar xzf dist/x86_64-unknown-linux-gnu.tar.gz -C dist
+          chmod +x dist/llm-wiki
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          working-directory: tests-integration
+
+      - name: Install Python deps
+        run: uv sync --group dev
+        working-directory: tests-integration
+
+      - name: Run engine & MCP integration suites against release binary
+        run: make -C tests-integration test BINARY=$(pwd)/dist/llm-wiki
+
+  release:
+    needs: [build, integration-release]
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
       - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        working-directory: artifacts
+        run: sha256sum *.tar.gz *.zip > SHA256SUMS.txt
 
       - uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref, '-') }}
           files: |
-            */*.tar.gz
-            */*.zip
+            artifacts/*.tar.gz
+            artifacts/*.zip
+            artifacts/SHA256SUMS.txt
 
   publish:
     needs: release
@@ -181,15 +256,13 @@ jobs:
         with:
           toolchain: "1.95"
 
-      - uses: Swatinem/rust-cache@v2
-
       - name: Publish to crates.io
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_TOKEN }}
         run: cargo publish --locked
 
   notify-tap:
-    needs: release
+    needs: [release, publish]
     if: ${{ !contains(github.ref, '-') }}
     runs-on: ubuntu-latest
     continue-on-error: true
@@ -197,6 +270,7 @@ jobs:
       - name: Trigger homebrew-tap update
         run: |
           gh api repos/geronimo-iia/homebrew-tap/dispatches \
-            -f event_type=update-llm-wiki
+            -f event_type=update-llm-wiki \
+            -f client_payload[version]=${{ github.ref_name }}
         env:
           GH_TOKEN: ${{ secrets.TAP_DISPATCH_TOKEN }}
