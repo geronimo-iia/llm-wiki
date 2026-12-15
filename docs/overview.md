@@ -429,4 +429,3 @@ do domain work. Both coexist. A wiki skill can extend a plugin skill.
 | [implementation/](implementation/README.md)       | Implementation notes and module map                         |
 | [decisions/](decisions/README.md)                 | Architectural decisions and rationale                        |
 | [guides/](guides/README.md)                       | Installation, IDE integration, CI/CD                        |
-| [roadmap.md](roadmap.md)                          | Development roadmap                                         |
