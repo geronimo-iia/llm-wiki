@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **`min_confidence` Tantivy query filtering**: pushed `min_confidence` filtering into the Tantivy query builder (`src/search/filters.rs`) so `wiki_list` pagination/`total`, `wiki_search` `top_k` limits, and `status`/`tags` facet counts are exact; pages without a `confidence` field continue to pass.
+- **Search & list parameter validation**: guarded `page == 0` in `src/search/list.rs` and rejected invalid `tags_mode`, `sort`, and `order` values in `src/ops/search.rs` instead of silently falling back to defaults.
+- **Deterministic facet truncation**: tie-broke `KeywordFacetCollector` counts alphabetically by tag name before truncating to `facets_top_tags` (`src/search/facets.rs`).
+
+### Removed
+
+- **`docs/roadmap.md`**: removed outdated roadmap file and its documentation index links.
 
 
 ## [1.2.0] - 2026-12-01
