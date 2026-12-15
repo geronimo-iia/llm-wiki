@@ -67,7 +67,7 @@ jobs:
         with:
           save-if: false
 
-      - uses: taiki-e/install-action@v2.90.19
+      - uses: taiki-e/install-action@v2.91.1
         with:
           tool: cargo-nextest
 
@@ -83,7 +83,7 @@ jobs:
         with:
           toolchain: "1.95"
 
-      - uses: taiki-e/install-action@v2.90.19
+      - uses: taiki-e/install-action@v2.91.1
         with:
           tool: cargo-audit
 
@@ -152,7 +152,7 @@ jobs:
         with:
           save-if: false
 
-      - uses: taiki-e/install-action@v2.90.19
+      - uses: taiki-e/install-action@v2.91.1
         if: matrix.use_cross
         with:
           tool: cross
