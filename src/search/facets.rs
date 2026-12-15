@@ -1,4 +1,3 @@
-use std::cmp::Reverse;
 use std::collections::HashMap;
 
 use anyhow::Result;
@@ -53,7 +52,7 @@ impl Collector for KeywordFacetCollector {
         }
         if self.top_n > 0 && merged.len() > self.top_n {
             let mut entries: Vec<_> = merged.into_iter().collect();
-            entries.sort_by_key(|e| Reverse(e.1));
+            entries.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
             entries.truncate(self.top_n);
             return Ok(entries.into_iter().collect());
         }

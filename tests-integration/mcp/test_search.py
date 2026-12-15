@@ -174,6 +174,12 @@ async def test_list_min_confidence_pagination_and_facets(mutable_mcp_env):
     await _add_page(
         mutable_mcp_env, "concepts/b-high-pag-1", "B High Pag 1", ["conf-kept"], confidence=0.8
     )
+    await _add_page(
+        mutable_mcp_env, "concepts/b-high-pag-2", "B High Pag 2", ["conf-kept"], confidence=0.8
+    )
+    await _add_page(
+        mutable_mcp_env, "concepts/b-high-pag-3", "B High Pag 3", ["conf-kept"], confidence=0.8
+    )
 
     data = await mutable_mcp_env.json(
         "wiki_list",
@@ -182,11 +188,11 @@ async def test_list_min_confidence_pagination_and_facets(mutable_mcp_env):
     all_filtered = await mutable_mcp_env.json(
         "wiki_list", {"type": "concept", "min_confidence": 0.5, "page_size": 100, "format": "json"}
     )
-    assert data["total"] == before_filtered["total"] + 1
+    assert data["total"] == before_filtered["total"] + 3
     assert all_filtered["total"] == len(all_filtered["pages"]) == data["total"]
     assert len(data["pages"]) == 2
     assert "conf-excluded" not in data["facets"]["tags"]
-    assert data["facets"]["tags"].get("conf-kept") == 1
+    assert data["facets"]["tags"].get("conf-kept") == 3
     assert data["facets"]["status"].get("draft", 0) == before_filtered["facets"]["status"].get("draft", 0)
 
 
