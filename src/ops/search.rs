@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Result, bail};
 
 use crate::engine::EngineState;
 use crate::search;
@@ -27,6 +27,14 @@ pub struct SearchParams<'a> {
     pub min_confidence: Option<f64>,
 }
 
+fn parse_tags_mode(tags_mode: Option<&str>) -> Result<search::TagsMode> {
+    match tags_mode {
+        None | Some("and") => Ok(search::TagsMode::And),
+        Some("or") => Ok(search::TagsMode::Or),
+        Some(other) => bail!("invalid tags_mode '{other}': expected 'and' or 'or'"),
+    }
+}
+
 /// Run a BM25 search against the wiki index.
 pub fn search(
     engine: &EngineState,
@@ -36,10 +44,7 @@ pub fn search(
     let space = engine.space(wiki_name)?;
     let resolved = space.resolved_config();
 
-    let tags_mode = match params.tags_mode {
-        Some("or") => search::TagsMode::Or,
-        _ => search::TagsMode::And,
-    };
+    let tags_mode = parse_tags_mode(params.tags_mode)?;
 
     let opts = search::SearchOptions {
         no_excerpt: params.no_excerpt,
@@ -106,18 +111,17 @@ pub fn list(
     let space = engine.space(wiki_name)?;
     let resolved = space.resolved_config();
 
-    let tags_mode = match params.tags_mode {
-        Some("or") => search::TagsMode::Or,
-        _ => search::TagsMode::And,
-    };
+    let tags_mode = parse_tags_mode(params.tags_mode)?;
     let sort = match params.sort {
+        None | Some("slug") => search::SortField::Slug,
         Some("confidence") => search::SortField::Confidence,
         Some("status") => search::SortField::Status,
-        _ => search::SortField::Slug,
+        Some(other) => bail!("invalid sort '{other}': expected 'slug', 'confidence', or 'status'"),
     };
     let order = match params.order {
+        None | Some("asc") => search::SortOrder::Asc,
         Some("desc") => search::SortOrder::Desc,
-        _ => search::SortOrder::Asc,
+        Some(other) => bail!("invalid order '{other}': expected 'asc' or 'desc'"),
     };
 
     let opts = search::ListOptions {

@@ -140,5 +140,5 @@ Each page object (`PageSummary`) contains:
 | `type`       | string       | Page type                               |
 | `status`     | string       | Lifecycle status                        |
 | `tags`       | list[string] | Tags                                    |
-| `confidence` | float        | Page `confidence` value (default `0.5`) |
+| `confidence` | float        | Page `confidence` value (default `1.0`) |
 | `summary`    | string       | Page summary (omitted when empty)       |

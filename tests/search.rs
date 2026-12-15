@@ -1783,3 +1783,64 @@ fn min_confidence_f32_f64_boundary_precision() {
     .unwrap();
     assert_eq!(above_07.total, 0);
 }
+
+#[test]
+fn list_page_zero_returns_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let wiki_root = setup_repo(dir.path());
+    write_page(&wiki_root, "concepts/a.md", &concept_page("A", "a"));
+
+    let mgr = build_index(dir.path(), &wiki_root);
+    let is = schema();
+    let err = list(
+        &ListOptions {
+            page: 0,
+            ..Default::default()
+        },
+        &mgr.searcher().unwrap(),
+        "test",
+        &is,
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("page must be at least 1"));
+}
+
+#[test]
+fn list_sort_confidence_asc_with_absent() {
+    let dir = tempfile::tempdir().unwrap();
+    let wiki_root = setup_repo(dir.path());
+    write_page(
+        &wiki_root,
+        "concepts/low.md",
+        "---\ntitle: \"Low\"\nsummary: \"s\"\nstatus: active\ntype: concept\nconfidence: 0.2\n---\nbody\n",
+    );
+    write_page(
+        &wiki_root,
+        "concepts/high.md",
+        "---\ntitle: \"High\"\nsummary: \"s\"\nstatus: active\ntype: concept\nconfidence: 0.9\n---\nbody\n",
+    );
+    write_page(
+        &wiki_root,
+        "concepts/absent.md",
+        "---\ntitle: \"Absent\"\nsummary: \"s\"\nstatus: active\ntype: concept\n---\nbody\n",
+    );
+
+    let mgr = build_index(dir.path(), &wiki_root);
+    let is = schema();
+    let result = list(
+        &ListOptions {
+            sort: SortField::Confidence,
+            order: SortOrder::Asc,
+            ..Default::default()
+        },
+        &mgr.searcher().unwrap(),
+        "test",
+        &is,
+    )
+    .unwrap();
+    let slugs: Vec<&str> = result.pages.iter().map(|p| p.slug.as_ref()).collect();
+    assert_eq!(
+        slugs,
+        vec!["concepts/low", "concepts/high", "concepts/absent"]
+    );
+}

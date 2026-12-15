@@ -54,6 +54,9 @@ pub fn list(
 
     let page = options.page;
     let page_size = options.page_size;
+    if page == 0 {
+        bail!("page must be at least 1");
+    }
     if page_size == 0 {
         bail!("page_size must be at least 1");
     }
