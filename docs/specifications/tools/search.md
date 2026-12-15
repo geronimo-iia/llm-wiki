@@ -4,7 +4,7 @@ summary: "Full-text search with optional type filter and facets."
 read_when:
   - Searching the wiki
 status: ready
-last_updated: "2026-04-27"
+last_updated: "2026-12-15"
 ---
 
 # Search
@@ -40,7 +40,7 @@ body text. `--type` adds a keyword filter on the `type` field.
 
 `tags` with `tags_mode: "and"` maps to one `Occur::Must` `TermQuery` per tag in the tantivy `BooleanQuery`.
 `tags` with `tags_mode: "or"` maps to `Occur::Should` clauses wrapped in an outer `Occur::Must` so an empty tag set never degrades to match-all.
-`min_confidence` is applied as a post-collection filter — pages where the `confidence` field is absent are treated as `1.0` and always pass.
+`min_confidence` is pushed into the Tantivy query builder (`src/search/filters.rs`) so `top_k` and `status`/`tags` facets reflect the filtered set — pages where the `confidence` field is absent are treated as `1.0` and always pass.
 
 Results are ranked by a combined score applied **inside** the tantivy
 collector (via `tweak_score`), so the top-k returned are the true
@@ -58,7 +58,7 @@ final_score = bm25 × status_multiplier × confidence
 | absent / not in map | ×0.9 (the `unknown` entry) |
 | any custom status | configurable |
 
-`confidence` is the page-level float (default `0.5` when absent).
+`confidence` is the page-level float (treated as `1.0` neutral when absent).
 Multipliers are configurable via `[search.status]` in `config.toml` / `wiki.toml`.
 Custom statuses (`verified`, `stub`, `deprecated`, …) can be added to the map
 alongside the built-ins — no code change required.

@@ -4,7 +4,7 @@ summary: "Paginated page listing with type, status, tags, confidence filters, so
 read_when:
   - Listing pages with filters
 status: ready
-last_updated: "2026-09-24"
+last_updated: "2026-12-15"
 ---
 
 # List
@@ -47,7 +47,7 @@ Sort implementation:
 | `status` | `order_by_string_fast_field("status", order)` — lexicographic |
 | `confidence` | `order_by_fast_field::<f64>("confidence", order)` — pages without the field sort to tantivy's absent-value position (confirmed by `list_sort_confidence_desc` test) |
 
-`min_confidence` is applied as a post-collection filter on the page window.
+`min_confidence` is pushed into the Tantivy query builder (`src/search/filters.rs`) so `total`, pagination windows, and `status`/`tags` facets reflect the filtered set.
 Pages without a `confidence` field are treated as `1.0` and always pass.
 
 Each entry includes slug, `wiki://` URI, title, type, status, tags, and `confidence`.

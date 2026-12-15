@@ -97,12 +97,12 @@ acquires `state`.
 
 ## SpaceContext field passing
 
-**Invariant:** `graph.rs` functions accept individual fields (`&IndexSchema`,
+**Invariant:** `graph/` functions accept individual fields (`&IndexSchema`,
 `&SpaceTypeRegistry`, `&SpaceIndexManager`, `&WikiGraphCache`, …), never `&SpaceContext`.
 
-**Why:** `graph.rs` and `engine.rs` would form a circular dependency if `graph.rs`
-imported `SpaceContext`. Keep the boundary: `engine.rs` knows about `graph.rs`;
-`graph.rs` knows nothing about `engine.rs`.
+**Why:** `graph/` and `engine.rs` would form a circular dependency if `graph/`
+imported `SpaceContext`. Keep the boundary: `engine.rs` knows about `graph/`;
+`graph/` knows nothing about `engine.rs`.
 
 ## NoSnapshot vs WithSnapshot invalidation
 
@@ -244,5 +244,5 @@ and provide marginal benefit (filtered requests are rare, full-graph requests do
 `depth` is excluded from the `is_default()` check: depth-limited requests extract a
 subgraph from the full cached graph post-fetch.
 
-Set in `src/graph.rs` `get_or_build_graph` — check `filter.is_default()` before
+Set in `src/graph/cache.rs` `get_or_build_graph` — check `filter.is_default()` before
 calling `graph_cache`. See `docs/implementation/graph-cache.md`.
