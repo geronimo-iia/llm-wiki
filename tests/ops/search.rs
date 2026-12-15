@@ -23,6 +23,10 @@ fn search_returns_results() {
             top_k: None,
             include_sections: false,
             cross_wiki: false,
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
         },
     )
     .unwrap();
@@ -47,6 +51,10 @@ fn search_type_filter() {
             top_k: None,
             include_sections: false,
             cross_wiki: false,
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
         },
     )
     .unwrap();
@@ -62,7 +70,22 @@ fn list_returns_pages() {
     let manager = WikiEngine::build(&config_path).unwrap();
     let engine = manager.state_for_test().read().unwrap();
 
-    let result = ops::list(&engine, "test", None, None, 1, None).unwrap();
+    let result = ops::list(
+        &engine,
+        "test",
+        &ops::ListParams {
+            type_filter: None,
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
+            sort: None,
+            order: None,
+            page: 1,
+            page_size: None,
+        },
+    )
+    .unwrap();
     assert!(result.total >= 2);
 }
 
@@ -73,10 +96,40 @@ fn list_type_filter() {
     let manager = WikiEngine::build(&config_path).unwrap();
     let engine = manager.state_for_test().read().unwrap();
 
-    let result = ops::list(&engine, "test", Some("concept"), None, 1, None).unwrap();
+    let result = ops::list(
+        &engine,
+        "test",
+        &ops::ListParams {
+            type_filter: Some("concept"),
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
+            sort: None,
+            order: None,
+            page: 1,
+            page_size: None,
+        },
+    )
+    .unwrap();
     assert!(result.total >= 2);
 
-    let result = ops::list(&engine, "test", Some("paper"), None, 1, None).unwrap();
+    let result = ops::list(
+        &engine,
+        "test",
+        &ops::ListParams {
+            type_filter: Some("paper"),
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
+            sort: None,
+            order: None,
+            page: 1,
+            page_size: None,
+        },
+    )
+    .unwrap();
     assert_eq!(result.total, 0);
 }
 
@@ -111,6 +164,10 @@ fn search_facets_type_distribution() {
             top_k: None,
             include_sections: false,
             cross_wiki: false,
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
         },
     )
     .unwrap();
@@ -157,6 +214,10 @@ fn search_facets_type_unfiltered_when_type_filter_active() {
             top_k: None,
             include_sections: false,
             cross_wiki: false,
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
         },
     )
     .unwrap();
@@ -186,6 +247,10 @@ fn search_facets_empty_when_no_results() {
             top_k: None,
             include_sections: false,
             cross_wiki: false,
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
         },
     )
     .unwrap();
@@ -203,7 +268,22 @@ fn list_facets_always_present() {
     let manager = WikiEngine::build(&config_path).unwrap();
     let engine = manager.state_for_test().read().unwrap();
 
-    let result = ops::list(&engine, "test", None, None, 1, None).unwrap();
+    let result = ops::list(
+        &engine,
+        "test",
+        &ops::ListParams {
+            type_filter: None,
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
+            sort: None,
+            order: None,
+            page: 1,
+            page_size: None,
+        },
+    )
+    .unwrap();
 
     // Should have type facet with at least "concept"
     assert!(
@@ -215,4 +295,93 @@ fn list_facets_always_present() {
         !result.facets.status.is_empty(),
         "list facets should have status distribution"
     );
+}
+
+#[test]
+fn search_rejects_invalid_tags_mode() {
+    let dir = tempfile::tempdir().unwrap();
+    let config_path = setup_wiki(dir.path(), "test");
+    let manager = WikiEngine::build(&config_path).unwrap();
+    let engine = manager.state_for_test().read().unwrap();
+
+    let err = ops::search(
+        &engine,
+        "test",
+        &ops::SearchParams {
+            query: "mixture",
+            type_filter: None,
+            no_excerpt: true,
+            top_k: None,
+            include_sections: false,
+            cross_wiki: false,
+            status: None,
+            tags: vec![],
+            tags_mode: Some("xor"),
+            min_confidence: None,
+        },
+    )
+    .unwrap_err();
+    assert!(err.to_string().contains("invalid tags_mode"));
+}
+
+#[test]
+fn list_rejects_invalid_tags_mode_sort_and_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let config_path = setup_wiki(dir.path(), "test");
+    let manager = WikiEngine::build(&config_path).unwrap();
+    let engine = manager.state_for_test().read().unwrap();
+
+    let err_tags = ops::list(
+        &engine,
+        "test",
+        &ops::ListParams {
+            type_filter: None,
+            status: None,
+            tags: vec![],
+            tags_mode: Some("xor"),
+            min_confidence: None,
+            sort: None,
+            order: None,
+            page: 1,
+            page_size: None,
+        },
+    )
+    .unwrap_err();
+    assert!(err_tags.to_string().contains("invalid tags_mode"));
+
+    let err_sort = ops::list(
+        &engine,
+        "test",
+        &ops::ListParams {
+            type_filter: None,
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
+            sort: Some("title"),
+            order: None,
+            page: 1,
+            page_size: None,
+        },
+    )
+    .unwrap_err();
+    assert!(err_sort.to_string().contains("invalid sort"));
+
+    let err_order = ops::list(
+        &engine,
+        "test",
+        &ops::ListParams {
+            type_filter: None,
+            status: None,
+            tags: vec![],
+            tags_mode: None,
+            min_confidence: None,
+            sort: None,
+            order: Some("random"),
+            page: 1,
+            page_size: None,
+        },
+    )
+    .unwrap_err();
+    assert!(err_order.to_string().contains("invalid order"));
 }

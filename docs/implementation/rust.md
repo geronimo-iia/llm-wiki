@@ -7,7 +7,7 @@ read_when:
   - Preparing a release
   - Understanding project-specific conventions
 status: active
-last_updated: "2026-04-28"
+last_updated: "2026-12-15"
 ---
 
 # Rust Implementation Guide
@@ -36,6 +36,7 @@ llm-wiki/
 │   │   ├── lint.rs
 │   │   ├── redact.rs
 │   │   ├── export.rs
+│   │   ├── migrate.rs
 │   │   ├── schema.rs
 │   │   ├── spaces.rs
 │   │   ├── config.rs
@@ -43,7 +44,7 @@ llm-wiki/
 │   │   ├── history.rs
 │   │   └── logs.rs
 │   ├── engine.rs            # EngineState, WikiEngine
-│   ├── config.rs            # GlobalConfig, WikiConfig, resolution
+│   ├── config/              # GlobalConfig, WikiConfig, resolution (kinds, sections, composite, resolve, io, set_get)
 │   ├── slug.rs              # Slug, WikiUri types and resolution
 │   ├── frontmatter.rs       # YAML extraction, BTreeMap parsing
 │   ├── type_registry.rs     # SpaceTypeRegistry, EdgeDecl, schema hashing
@@ -51,21 +52,23 @@ llm-wiki/
 │   ├── space_builder.rs     # build SpaceTypeRegistry + IndexSchema from schemas/
 │   ├── index_manager.rs     # SpaceIndexManager, rebuild, staleness
 │   ├── index_schema.rs      # IndexSchema from type registry
-│   ├── search.rs            # tantivy search + list queries
+│   ├── search/              # tantivy search + list queries (types, options, facets, filters, fn_search, list, search_all, render)
 │   ├── ingest.rs            # ingest pipeline
-│   ├── graph.rs             # petgraph builder + Mermaid/DOT rendering
-│   ├── links.rs             # [[wiki-link]] extraction
+│   ├── graph/               # petgraph builder + cache + metrics + rendering (core, filter, metrics, community, build, render, cache, wire)
+│   ├── links.rs             # CommonMark + [[wiki-link]] extraction
 │   ├── markdown.rs          # page I/O (read, write, create)
+│   ├── pathutil.rs          # path normalization helpers
 │   ├── spaces.rs            # space management (register, remove)
 │   ├── git.rs               # git2 wrappers (init, commit, diff)
+│   ├── watch.rs             # filesystem watcher
 │   ├── server.rs            # serve command, transport startup
 │   ├── mcp/
 │   │   ├── mod.rs           # McpServer, ServerHandler impl
 │   │   ├── tools.rs         # tool definitions + dispatch
 │   │   ├── handlers.rs      # MCP-specific: parse args, call ops, wrap result
 │   │   └── helpers.rs       # arg helpers, ToolResult, collect_page_uris
-├── tests/                   # integration tests
-├── code-ref/                # previous implementation (reference)
+├── tests/                   # Rust integration tests
+├── tests-integration/       # Python pytest end-to-end suite (engine + MCP)
 └── docs/
 ```
 
@@ -74,7 +77,7 @@ design docs.
 
 ```
 rust 1.95.0   (pinned in .tool-versions)
-edition 2021
+edition 2024  (Cargo.toml)
 ```
 
 Always use the pinned version. Update deliberately — check for breaking
@@ -107,15 +110,18 @@ matrix build.
 | `tokio`                               | 1 (full)                                                 | Async runtime                    |
 | `serde` + `serde_json` + `serde_yaml` | 1 / 1 / 0.9                                              | Serialization                    |
 | `toml`                                | 1.1                                                      | Config file parsing              |
-| `jsonschema`                          | 0.46                                                     | JSON Schema validation           |
+| `jsonschema`                          | 0.64                                                     | JSON Schema validation           |
 | `sha2` + `hex`                        | 0.11 / 0.4                                               | Schema hashing                   |
-| `tantivy`                             | 0.26                                                     | Full-text search index           |
-| `petgraph`                            | 0.8                                                      | Concept graph                    |
-| `walkdir`                             | 2                                                        | Filesystem traversal             |
-| `chrono`                              | 0.4 (clock, std)                                         | Date/time                        |
-| `git2`                                | 0.20                                                     | Git operations                   |
-| `rmcp`                                | 3 (server, transport-io, transport-streamable-http-server) | MCP server                       |
+| `regex`                               | 1                                                        | Redaction & pattern matching     |
+| `pulldown-cmark`                      | 0.13                                                     | CommonMark link extraction       |
+| `tantivy` + `tantivy-jieba`           | 0.27 / 0.21                                              | Full-text search index & CJK     |
+| `petgraph` + `petgraph-live`          | 0.8 / 0.5                                                | Concept graph & snapshot cache   |
+| `walkdir` + `globset`                 | 2 / 0.4                                                  | Filesystem traversal & excludes  |
+| `jiff`                                | 1 (std)                                                  | Date/time                        |
+| `git2`                                | 0.21                                                     | Git operations                   |
+| `rmcp`                                | 3.5.1+ (server, transport-io, transport-streamable-http-server) | MCP server                |
 | `axum`                                | 0.8                                                      | HTTP server for Streamable HTTP  |
+| `notify` + `tokio-util`               | 9 / 0.7                                                  | Filesystem watcher               |
 
 ### Dev
 
@@ -153,23 +159,18 @@ avoid-breaking-exported-api = false
 ### Commands
 
 ```bash
-cargo fmt                        # format
-cargo fmt -- --check             # check formatting (CI)
-cargo clippy -- -D warnings      # lint, fail on warnings (CI)
-cargo check                      # fast type check
-cargo build                      # debug build
-cargo build --release            # release build
-cargo test                       # all tests
-cargo test <name>                # specific test
-cargo test -- --nocapture        # with stdout
+cargo fmt -- --check                              # check formatting (CI)
+cargo clippy --all-targets -- -D warnings         # lint, fail on warnings (CI)
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked  # doc link check (CI)
+cargo test                                        # unit + integration tests
+make -C tests-integration test-mcp                # MCP e2e tests
 ```
 
 
 ## Error Handling
 
 - `anyhow::Result` for all public functions and CLI dispatch
-- `thiserror` for typed errors on module boundaries where callers need to
-  match on error kind (e.g. `ingest.rs`, `search.rs`)
+- Typed error enums where callers need to match on error kind
 - `panic!` only for programmer errors (invariant violations), never for
   user input or I/O failures
 

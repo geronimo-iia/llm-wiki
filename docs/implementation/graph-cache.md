@@ -23,7 +23,7 @@ compounds the cost — it ran on every `wiki_stats` and `wiki_suggest` call.
 ## Core structs
 
 ```rust
-// src/graph.rs
+// src/graph/cache.rs
 
 pub struct CommunityData {
     pub local_count: usize,
@@ -79,8 +79,8 @@ invalidates the cache on the next graph request.
 
 ## Public accessors
 
-All live in `src/graph.rs`. Callers pass individual fields rather than
-`&SpaceContext` to avoid a circular dependency between `graph.rs` and
+All live in `src/graph/` (`cache.rs`, `community.rs`, `build.rs`). Callers pass individual fields rather than
+`&SpaceContext` to avoid a circular dependency between `graph/` and
 `engine.rs`.
 
 ### `get_or_build_graph`

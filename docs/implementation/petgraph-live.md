@@ -4,7 +4,7 @@ summary: "How petgraph-live is used in llm-wiki — GenerationCache, GraphState,
 status: ready
 last_updated: "2026-05-03"
 read_when:
-  - Working on graph caching or warm-start (engine.rs, graph.rs)
+  - Working on graph caching or warm-start (engine.rs, graph/)
   - Debugging snapshot init failures
   - Extending WikiGraphCache with new variants
   - Evaluating Phase 3 (algorithm suite) integration
@@ -27,7 +27,7 @@ synchronisation themselves.
 ## `WikiGraphCache` — the wrapper enum
 
 ```rust
-// src/graph.rs
+// src/graph/cache.rs
 pub enum WikiGraphCache {
     NoSnapshot(GenerationCache<WikiGraph>),
     WithSnapshot(GraphState<WikiGraph>),

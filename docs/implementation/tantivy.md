@@ -2,7 +2,7 @@
 title: "Tantivy Implementation Notes"
 summary: "Tantivy-specific implementation details — dynamic schema, TopDocs, index writer, tokenizer, and segment management."
 status: ready
-last_updated: "2026-08-19"
+last_updated: "2026-12-15"
 ---
 
 # Tantivy Implementation Notes
@@ -38,24 +38,21 @@ custom meeting-notes type), it becomes a new tantivy field.
 ### Core struct
 
 ```rust
-struct IndexSchema {
-    /// The tantivy schema — rebuilt when type registry changes
-    schema: tantivy::Schema,
-
-    /// Field name → tantivy Field handle (for fast document building)
-    fields: HashMap<String, Field>,
-
-    /// Type name → alias map (source field name → canonical field name)
-    aliases: HashMap<String, HashMap<String, String>>,
-
-    /// Type name → edge declarations (for graph building)
-    edges: HashMap<String, Vec<EdgeDecl>>,
+pub struct IndexSchema {
+    /// Compiled Tantivy schema.
+    pub schema: Schema,
+    /// Map from field name to Tantivy `Field` handle.
+    pub fields: HashMap<String, Field>,
+    keyword_fields: HashSet<String>,
+    numeric_fields: HashSet<String>,
+    /// Keyword fields that should have values lowercased at index time.
+    normalized_keyword_fields: HashSet<String>,
 }
 ```
 
 `fields` is dynamic — grows with the union of all type schemas.
-`aliases` and `edges` are read from `x-index-aliases` and
-`x-graph-edges` in each type's JSON Schema.
+`x-index-aliases` and `x-graph-edges` are resolved in `SpaceTypeRegistry`
+(and read during schema collection to classify edge fields as keywords).
 
 ### Caching
 
@@ -112,6 +109,21 @@ let combined = BooleanQuery::new(vec![
 ]);
 ```
 
+### `min_confidence` query filter (`src/search/filters.rs`)
+
+Both `wiki_search` and `wiki_list` push `min_confidence` into the Tantivy
+query via `min_confidence_query()` so `Count`, `TopDocs`, and
+`KeywordFacetCollector` all operate on the filtered document set:
+
+- `RangeQuery::new(Bound::Included(Term::from_field_f64(f_confidence, (min_conf as f32) as f64)), Bound::Unbounded)`
+  for pages that declare `confidence` (threshold aligned to `f32` precision to
+  match `frontmatter::confidence`).
+- `Occur::Should` with `(Occur::Must, AllQuery)` and
+  `(Occur::MustNot, ExistsQuery::new("confidence".to_string(), false))` so
+  pages without a `confidence` field always pass.
+- Wrapped in `ConstScoreQuery::new(combined, 0.0)` so filtering does not alter
+  BM25 scores.
+
 ### Sorted pagination for list
 
 `wiki_list` uses the `slug` field (STRING | STORED | FAST) for native
@@ -159,7 +171,7 @@ struct KeywordFacetSegmentCollector {
 }
 ```
 
-`StrColumn` is available at `tantivy::columnar::StrColumn` (tantivy 0.26
+`StrColumn` is available at `tantivy::columnar::StrColumn` (tantivy 0.27
 re-exports the `columnar` crate). Fields must be `STRING | FAST` for
 `fast_fields().str(name)` to return `Some`.
 

@@ -44,5 +44,4 @@ Architectural decisions and their rationale.
 | Document                   | Description                              |
 | -------------------------- | ---------------------------------------- |
 | [overview.md](overview.md) | Architecture, core concepts, project map |
-| [roadmap.md](roadmap.md)   | Development phases and status            |
 | [diagrams.md](diagrams.md) | Architecture and flow diagrams           |

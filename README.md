@@ -215,7 +215,6 @@ Single Rust binary. No runtime, no database, no Docker.
 | [Guides](docs/guides/README.md) | Installation, IDE, custom types, CI/CD, multi-wiki |
 | [Specifications](docs/specifications/README.md) | Formal tool and model contracts |
 | [Architecture](docs/overview.md) | Core concepts, project map |
-| [Roadmap](docs/roadmap.md) | What shipped, what's next |
 | [Decisions](docs/decisions/README.md) | Architectural decision records |
 
 ## Related Projects
