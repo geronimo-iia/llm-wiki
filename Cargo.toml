@@ -2,12 +2,11 @@
 name = "llm-wiki-engine"
 version = "1.3.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.100"
 description = "Git-backed wiki engine with MCP server — bring your own LLM"
 authors = ["Jerome Guibert <jguibert@gmail.com>"]
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/geronimo-iia/llm-wiki"
-homepage = "https://github.com/geronimo-iia/llm-wiki"
 documentation = "https://docs.rs/llm-wiki-engine"
 readme = "README.md"
 keywords = ["wiki", "knowledge-base", "mcp", "git"]
@@ -33,7 +32,6 @@ tracing-appender = "0.2"
 
 # Async
 tokio      = { version = "1", features = ["full"] }
-parking_lot = "0.13"
 
 # Serialization
 serde      = { version = "1", features = ["derive"] }

@@ -1,0 +1,64 @@
+[env]
+RUSTDOCFLAGS = "-D warnings"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CI targets
+# ─────────────────────────────────────────────────────────────────────────────
+
+[tasks.fmt]
+command = "cargo"
+args = ["fmt", "--all", "--", "--check"]
+
+[tasks.clippy]
+command = "cargo"
+args = ["clippy", "--all-targets", "--locked", "--", "-D", "warnings"]
+
+[tasks.doc]
+command = "cargo"
+args = ["doc", "--no-deps", "--locked"]
+
+[tasks.build]
+command = "cargo"
+args = ["build", "--locked"]
+
+[tasks.build-examples]
+command = "cargo"
+args = ["build", "--examples", "--locked"]
+
+[tasks.test]
+command = "cargo"
+args = ["nextest", "run", "--locked"]
+
+[tasks.doctest]
+command = "cargo"
+args = ["test", "--doc", "--locked"]
+
+[tasks.audit]
+script_runner = "@shell"
+script = '''
+cargo generate-lockfile
+cargo audit
+'''
+
+[tasks.outdated]
+command = "cargo"
+args = ["outdated", "--root-deps-only", "--exit-code", "0"]
+
+[tasks.check]
+dependencies = ["fmt", "clippy", "doc", "build", "build-examples", "test", "doctest"]
+description = "Run all CI checks"
+
+[tasks.ci]
+dependencies = ["check", "audit", "outdated"]
+description = "Full CI pipeline"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Utilities
+# ─────────────────────────────────────────────────────────────────────────────
+
+[tasks.clean]
+command = "cargo"
+args = ["clean"]
+
+[tasks.default]
+alias = "check"

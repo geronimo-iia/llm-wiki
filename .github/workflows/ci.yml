@@ -21,12 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.95"
+          toolchain: "1.100.1"
           components: rustfmt
-
       - name: Check formatting
         run: cargo fmt --all -- --check
 
@@ -34,22 +32,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.95"
+          toolchain: "1.100.1"
           components: clippy
-
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-
       - name: Clippy
         run: cargo clippy --all-targets --locked -- -D warnings
-
       - name: Check examples
         run: cargo build --examples --locked
-
       - name: Rustdoc
         env:
           RUSTDOCFLAGS: "-D warnings"
@@ -61,40 +54,47 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: "line-tables-only"
     steps:
       - uses: actions/checkout@v7
-
       - name: Free disk space
         uses: jlumbroso/free-disk-space@main
-
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.95"
-
+          toolchain: "1.100.1"
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-
       - uses: taiki-e/install-action@v2.91.5
         with:
           tool: cargo-nextest
-
       - name: Test
         run: cargo nextest run --locked
-
       - name: Doctests
         run: cargo test --doc --locked
 
   audit:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.95"
-
+          toolchain: "1.100.1"
       - uses: taiki-e/install-action@v2.91.5
         with:
           tool: cargo-audit
-
       - name: Security audit
-        run: cargo audit
+        run: |
+          cargo generate-lockfile
+          cargo audit
+
+  outdated:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.1"
+      - uses: taiki-e/install-action@v2.91.5
+        with:
+          tool: cargo-outdated
+      - name: Check outdated dependencies
+        run: cargo outdated --root-deps-only --exit-code 0
