@@ -69,7 +69,7 @@ globset    = "0.4"
 jiff       = { version = "1", features = ["std"] }
 
 # Git
-git2       = { version = "0.21", default-features = false, features = ["vendored-libgit2"] }
+git2       = { version = "0.22", default-features = false, features = ["vendored-libgit2"] }
 
 # MCP server
 # Floor is 3.5.1, not 3.1: protocol 2026-07-28 requires `ttlMs`/`cacheScope` on every
